@@ -272,7 +272,23 @@ function buildOutreachHtml(o) {
       <p style="margin:0; font-size:.85rem; color:#444;">${o.sentLast24h} email(s) sent in the last 24 hours (limit ${o.dailyLimit}) · ${b.sent || 0} waiting for a reply · ${b.replied || 0} replied · <strong>${b.signed_up || 0} signed up</strong> · ${b.opted_out || 0} opted out${ready ? ` · <strong style="color:#D82F74;">${ready} draft(s) to review</strong>` : ''}${b.dm_manually ? ` · ${b.dm_manually} to contact by DM` : ''}</p>`;
 }
 
-function buildAdminDigestHtml(leaks, status = null, outreach = null) {
+// Escalation steps the admin has to submit by hand on a provider's web form
+// (Cloudflare), grouped by provider; each is listed once.
+function buildEscalationFormsHtml(forms) {
+  if (!forms || !forms.length) return '';
+  const cell = 'padding:6px 8px; border-bottom:1px solid #eee; vertical-align:top;';
+  const byProvider = {};
+  for (const f of forms) (byProvider[f.escalation_form_provider || 'CDN'] = byProvider[f.escalation_form_provider || 'CDN'] || []).push(f);
+  return Object.entries(byProvider).map(([provider, list]) => `
+      <p style="margin:22px 0 4px; font-weight:bold;">Report on ${esc(provider)}'s form (${list.length})</p>
+      <p style="margin:0 0 6px; font-size:.8rem; color:#666;">These sites sit behind ${esc(provider)} and are still online after earlier notices. ${esc(provider)} only takes reports on its own form: submit the links there (it forwards them to the real host). The email notices continue to the domain registrar.</p>
+      <table style="width:100%; border-collapse:collapse; font-size:.82rem;">${list.map((f) => `
+        <tr><td style="${cell} word-break:break-all;">${esc(f.url)}<br><span style="color:#888; font-size:.78rem;">${esc(f.creator_name)} (${esc(f.creator_email)})</span></td>
+        <td style="${cell} white-space:nowrap; text-align:right;"><a href="${esc(f.escalation_form)}" style="color:#D82F74; font-weight:bold; text-decoration:none;">Open ${esc(provider)} form</a></td></tr>`).join('')}
+      </table>`).join('');
+}
+
+function buildAdminDigestHtml(leaks, status = null, outreach = null, forms = null) {
   const byCreator = {};
   for (const leak of leaks) {
     const key = leak.creator_email;
@@ -328,6 +344,7 @@ function buildAdminDigestHtml(leaks, status = null, outreach = null) {
       <h2 style="color:#D82F74; margin-bottom:4px;">SentryVo · Daily summary</h2>
       ${status ? buildClientStatusHtml(status) : ''}
       ${buildOutreachHtml(outreach)}
+      ${buildEscalationFormsHtml(forms)}
       <h3 style="margin:28px 0 4px;">Links to report today</h3>
       ${leaks.length ? `
       <p style="margin-top:0;">${leaks.length} link(s) across ${Object.keys(byCreator).length} creator(s).</p>
@@ -337,7 +354,7 @@ function buildAdminDigestHtml(leaks, status = null, outreach = null) {
   `;
 }
 
-async function sendAdminDigestEmail(leaks, status = null, outreach = null) {
+async function sendAdminDigestEmail(leaks, status = null, outreach = null, forms = null) {
   const mailer = getMailer();
   if (!mailer) {
     throw new Error('SMTP is not configured (SMTP_HOST is missing or still the placeholder value)');
@@ -368,7 +385,7 @@ async function sendAdminDigestEmail(leaks, status = null, outreach = null) {
     from: process.env.REPORT_FROM_EMAIL,
     to: adminEmail,
     subject: leaks.length ? `SentryVo daily summary — ${leaks.length} link(s) to report` : 'SentryVo daily summary — no new links today',
-    html: buildAdminDigestHtml(leaks, status, outreach),
+    html: buildAdminDigestHtml(leaks, status, outreach, forms),
     attachments: lines.length
       ? [{ filename: `google-delist-links-${new Date().toISOString().slice(0, 10)}.txt`, content: lines.join('\n'), contentType: 'text/plain' }]
       : [],

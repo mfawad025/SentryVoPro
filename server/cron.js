@@ -49,8 +49,11 @@ async function sendAdminDigestIfNeeded({ includeSent = false } = {}) {
     const pendingLeaks = await db.getPendingAdminDigestLeaks({ includeSent });
     const status = await buildClientStatus();
     const outreach = await require('./outreach').stats().catch(() => null);
-    await sendAdminDigestEmail(pendingLeaks, status, outreach);
+    // Escalation steps that need a web form (e.g. Cloudflare), shown once.
+    const forms = await db.getPendingEscalationForms().catch(() => []);
+    await sendAdminDigestEmail(pendingLeaks, status, outreach, forms);
     await db.markLeaksDigestSent(pendingLeaks.map((l) => l.id));
+    await db.markEscalationFormsListed(forms.map((f) => f.id));
     console.log(`Admin daily email sent: ${pendingLeaks.length} link(s), ${status.length} client(s).`);
     return { sent: pendingLeaks.length, clients: status.length };
   } catch (err) {

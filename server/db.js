@@ -131,6 +131,13 @@ async function initSchema() {
     -- Google, how many times, and the last check (a Serper search, 7 days
     -- after the request) of whether Google still lists the page:
     -- google_index_status 'in_google' | 'not_in_google' (NULL = not checked).
+    -- Escalation ladder (escalation.js): the level of the last notice
+    -- (site / host / cdn / registrar), and a web-form step (Cloudflare) the
+    -- admin has to submit by hand, listed once in the daily email.
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS escalation_level TEXT;
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS escalation_form TEXT;
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS escalation_form_provider TEXT;
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS escalation_form_listed_at TIMESTAMPTZ;
     ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_last_requested_at TIMESTAMPTZ;
     ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_request_count INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_index_status TEXT;
@@ -280,6 +287,16 @@ async function initSchema() {
       reason TEXT,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    -- Every takedown notice sent, per link: level and recipient.
+    CREATE TABLE IF NOT EXISTS leak_notices (
+      id SERIAL PRIMARY KEY,
+      leak_id INTEGER NOT NULL REFERENCES leaks(id) ON DELETE CASCADE,
+      level TEXT NOT NULL,
+      recipient TEXT NOT NULL,
+      sent_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS leak_notices_leak_idx ON leak_notices (leak_id);
 
     -- Small key/value store for scheduler state that must survive restarts
     -- (e.g. the day the admin's daily email was last sent).
@@ -854,6 +871,51 @@ async function getStaleDigestLeaks(userId, days, limit = 100) {
 
 // Links whose Google removal was requested `days` or more ago and that have
 // not been checked since (or were last checked `days` or more ago).
+// ---------- Escalation ladder ----------
+// A notice went out for these links at `level` to `recipient`.
+async function recordNotices(leakIds, level, recipient) {
+  if (!leakIds.length) return;
+  await pool.query(
+    `INSERT INTO leak_notices (leak_id, level, recipient) SELECT unnest($1::int[]), $2, $3`,
+    [leakIds, level, String(recipient).slice(0, 500)]
+  );
+  await pool.query(`UPDATE leaks SET escalation_level = $2 WHERE id = ANY($1::int[])`, [leakIds, level]);
+}
+
+// A web-form step (e.g. Cloudflare) reached for these links; kept until the
+// admin has been shown it once.
+async function setEscalationForm(leakIds, provider, formUrl) {
+  if (!leakIds.length) return;
+  await pool.query(
+    `UPDATE leaks SET escalation_form = $2, escalation_form_provider = $3
+     WHERE id = ANY($1::int[]) AND escalation_form IS NULL`,
+    [leakIds, formUrl, provider]
+  );
+}
+
+// Form steps not yet shown to the admin, across all active clients.
+async function getPendingEscalationForms() {
+  const result = await pool.query(
+    `SELECT leaks.id, leaks.url, leaks.escalation_form, leaks.escalation_form_provider, users.name AS creator_name, users.email AS creator_email
+     FROM leaks JOIN users ON users.id = leaks.user_id
+     WHERE leaks.escalation_form IS NOT NULL AND leaks.escalation_form_listed_at IS NULL
+       AND leaks.status NOT IN ('removed', 'dismissed') AND users.status = 'active'
+     ORDER BY leaks.id LIMIT 200`
+  );
+  return result.rows;
+}
+
+async function markEscalationFormsListed(leakIds) {
+  if (!leakIds.length) return;
+  await pool.query(`UPDATE leaks SET escalation_form_listed_at = NOW() WHERE id = ANY($1::int[])`, [leakIds]);
+}
+
+async function getNoticesForLeaks(leakIds) {
+  if (!leakIds.length) return [];
+  const result = await pool.query(`SELECT * FROM leak_notices WHERE leak_id = ANY($1::int[]) ORDER BY sent_at`, [leakIds]);
+  return result.rows;
+}
+
 async function getGoogleCheckDue(userId, days, limit = 30) {
   const result = await pool.query(
     `SELECT * FROM leaks
@@ -1180,6 +1242,11 @@ module.exports = {
   requeueForDigest,
   getGoogleCheckDue,
   setGoogleIndexStatus,
+  recordNotices,
+  setEscalationForm,
+  getPendingEscalationForms,
+  markEscalationFormsListed,
+  getNoticesForLeaks,
   cleanSiteEmail,
   leakExists,
   insertLeak,

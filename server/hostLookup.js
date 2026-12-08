@@ -75,7 +75,9 @@ async function rdapIpLookup(ip) {
  * guessAbuseEmail in scanner.js).
  */
 async function lookupHostingAndAbuseContacts(url) {
-  const result = { abuseEmails: [], hostingOrg: null, registrarOrg: null };
+  // abuseEmails: all of them (as before). hostEmails / registrarEmails: the
+  // same split by who they belong to, for the escalation ladder.
+  const result = { abuseEmails: [], hostEmails: [], registrarEmails: [], hostingOrg: null, registrarOrg: null };
 
   let hostname;
   try {
@@ -88,7 +90,8 @@ async function lookupHostingAndAbuseContacts(url) {
   const domainData = await rdapDomainLookup(hostname);
   if (domainData) {
     result.registrarOrg = extractOrgName(domainData);
-    extractAbuseEmails(domainData).forEach((e) => result.abuseEmails.push(e));
+    result.registrarEmails = extractAbuseEmails(domainData);
+    result.registrarEmails.forEach((e) => result.abuseEmails.push(e));
   }
 
   // IP RDAP (actual hosting provider — often more useful for takedowns)
@@ -97,7 +100,8 @@ async function lookupHostingAndAbuseContacts(url) {
     const ipData = await rdapIpLookup(address);
     if (ipData) {
       result.hostingOrg = extractOrgName(ipData);
-      extractAbuseEmails(ipData).forEach((e) => result.abuseEmails.push(e));
+      result.hostEmails = extractAbuseEmails(ipData);
+      result.hostEmails.forEach((e) => result.abuseEmails.push(e));
     }
   } catch {
     // DNS resolution failed — skip IP lookup, domain data (if any) still stands

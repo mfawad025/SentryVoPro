@@ -25,6 +25,7 @@ const db = require('./db');
 const fingerprint = require('./fingerprint');
 const { sendDailyReportEmail } = require('./emailReport');
 const { lookupHostingAndAbuseContacts, findSiteContactEmail, extractMediaLinksFromPage } = require('./hostLookup');
+const escalation = require('./escalation');
 const { GOOGLE_REMOVAL_TOOL_URL, isMajorPlatform, getOwnDomainFamilies, matchesAlias, isUnverifiedProfilePage, CUSTOMER_TYPES, googleDelistUrl } = require('./constants');
 
 // Google does not offer a public API for third parties to submit copyright
@@ -417,109 +418,58 @@ async function attemptTakedownNotice(leak, user, originalLinks) {
   const mailer = getMailer();
   if (!mailer) return { sent: false, reason: 'no_mailer' };
 
-  let hostingOrg = null;
-  let targetEmails = [];
+  // Who can receive it: the site (verified list or an email on the page),
+  // the hosting provider, a CDN, the registrar (escalation.js).
+  const contacts = await escalation.getContacts(leak.url);
+  if (contacts.hostingOrg) await db.setLeakHostingProvider(leak.id, contacts.hostingOrg);
+  // Served by a big platform: never emailed, manual review instead.
+  if (contacts.majorPlatform) return { sent: false, reason: 'major_platform' };
 
-  // Step 1: manually-verified list — checked first, most trustworthy.
-  try {
-    const hostname = new URL(leak.url).hostname.replace(/^www\./, '').toLowerCase();
-    const verified = await db.getSiteContactEmail(hostname);
-    if (verified) targetEmails = [verified.email];
-  } catch {
-    // Unparseable URL — fall through to the other steps, which will also
-    // fail gracefully and ultimately return no_contact_found below.
-  }
-
-  // Step 2: an email published on the leak page itself.
-  if (!targetEmails.length) {
-    const siteContactEmail = await findSiteContactEmail(leak.url);
-    if (siteContactEmail) targetEmails = [siteContactEmail];
-  }
-
-  // Step 3: RDAP-derived hosting/registrar contact (also used for the
-  // "hosting provider" display field regardless of whether it supplies
-  // an email — steps 1 and 2 above may already have one).
-  try {
-    const lookup = await lookupHostingAndAbuseContacts(leak.url);
-    hostingOrg = lookup.hostingOrg || lookup.registrarOrg;
-    if (!targetEmails.length) targetEmails = lookup.abuseEmails;
-  } catch (err) {
-    console.warn(`RDAP lookup failed for ${leak.url}:`, err.message);
-  }
-  if (hostingOrg) await db.setLeakHostingProvider(leak.id, hostingOrg);
-
-  // Safety net: if the resolved hosting provider or abuse contact turns out
-  // to be one of the big platforms below, never email it — they only accept
-  // copyright reports through their own forms, so route this to manual
-  // review instead. (Domains are handled by isMajorPlatform; this catches
-  // media/CDN hosts that resolve to the platform's own network.)
-  const BIG_PLATFORM_ORG = /reddit|twitter|\bx corp|facebook|meta platforms|instagram|tiktok|bytedance|pinterest|snap inc|tumblr|linkedin|bluesky|discord|twitch|telegram|vimeo/i;
-  const BIG_PLATFORM_EMAIL = /@([a-z0-9-]+\.)*(reddit|redditinc|twitter|x|fb|facebook|meta|instagram|tiktok|bytedance|pinterest|snap|tumblr|linkedin|bsky|discord|twitch|telegram|vimeo)\.(com|app|social|org|tv|me)$/i;
-  if (BIG_PLATFORM_ORG.test(hostingOrg || '') || targetEmails.some((e) => BIG_PLATFORM_EMAIL.test(e))) {
-    return { sent: false, reason: 'major_platform' };
-  }
-
-  // Step 4: guessed fallback.
-  if (!targetEmails.length) {
+  let ladder = escalation.buildLadder(contacts, { advanced: escalation.advancedEscalationAllowed(user) });
+  // No contact found anywhere: the guessed abuse@ address of the site.
+  if (!ladder.some((step) => step.emails.length)) {
     const guessed = guessAbuseEmail(leak.url);
-    if (guessed) targetEmails = [guessed];
+    if (guessed) ladder = [{ level: 'site', emails: [guessed] }, ...ladder];
   }
-  if (!targetEmails.length) return { sent: false, reason: 'no_contact_found' };
+  // First notice to the first level; each repeat one level higher.
+  const { step, formStep } = escalation.pickStep(ladder, leak.report_count || 0);
+  if (formStep) await db.setEscalationForm([leak.id], formStep.org, formStep.form);
+  if (!step) return { sent: false, reason: 'no_contact_found' };
 
-  // Notice content follows the standard DMCA §512(c)(3) required elements:
-  // (1) identification of the copyrighted work, (2) identification of the
-  // infringing material with its exact URL, (3) contact information for the
-  // person submitting the notice, (4) a good-faith-belief statement, (5) an
-  // accuracy/authority statement made under penalty of perjury, and (6) a
-  // signature. The notice is filed by SentryVo as the rights holder's
-  // authorized agent — see DMCA_AGENT_* in .env for the filer's real name,
-  // address, and email used below, which the agent (not each individual
-  // creator) is legally responsible for keeping accurate.
-  const agentName = process.env.DMCA_AGENT_NAME || '[DMCA_AGENT_NAME not set]';
-  const agentAddress = process.env.DMCA_AGENT_ADDRESS || '[DMCA_AGENT_ADDRESS not set]';
-  const agentEmail = process.env.DMCA_AGENT_EMAIL || process.env.REPORT_FROM_EMAIL;
-
-  const originalWorkLine = originalLinks?.length
-    ? `The copyrighted work at issue is original content created by ${user.name}. Representative example(s) of the original, authorized work can be found at:\n${originalLinks.join('\n')}`
-    : `The copyrighted work at issue is original content created by ${user.name}.`;
-
-  const followUp = (leak.report_count || 0) > 0;
-  const subject = `${followUp ? 'Reminder: ' : ''}DMCA Takedown Notice — ${leak.url}`;
-  const body = [
-    `This is a formal DMCA takedown notice under 17 U.S.C. §512.`,
-    ...(followUp ? [``, `This is a follow-up to our earlier notice(s). The content listed below is still accessible.`] : []),
-    ``,
-    `I am ${agentName}, submitting this notice as the authorized agent acting on behalf of the copyright owner, ${user.name}, regarding copyrighted content published without authorization at the following URL:`,
-    leak.url,
-    ``,
-    originalWorkLine,
-    ``,
-    `I have a good faith belief that use of this material in the manner complained of is not authorized by the copyright owner, its agent, or the law.`,
-    `I swear, under penalty of perjury, that the information in this notice is accurate and that I am authorized to act on behalf of the owner of the copyright that is allegedly infringed.`,
-    ``,
-    `Please remove or disable access to this content as soon as possible.`,
-    ``,
-    `Contact information for the person submitting this notice:`,
-    `Name: ${agentName}`,
-    `Address: ${agentAddress}`,
-    `Email: ${agentEmail}`,
-    ``,
-    `Electronically Signed: ${agentName}`,
-    ``,
-    `Reference: SentryVo case for ${user.email}`,
-  ].join('\n');
+  let domain = '';
+  try { domain = new URL(leak.url).hostname.replace(/^www\./, ''); } catch { /* keep empty */ }
+  const { subject, body } = escalation.buildNotice({
+    user, originalLinks, urls: [leak.url], domain, level: step.level, followUp: (leak.report_count || 0) > 0, orgName: step.org,
+  });
 
   try {
     await mailer.sendMail({
       from: process.env.REPORT_FROM_EMAIL,
-      to: targetEmails.join(', '),
+      to: step.emails.join(', '),
       subject,
       text: body,
     });
-    return { sent: true };
+    return { sent: true, level: step.level, recipient: step.emails.join(', ') };
   } catch (err) {
     console.warn(`Takedown notice failed for ${leak.url}:`, err.message);
     return { sent: false, reason: 'send_failed' };
+  }
+}
+
+// One notice to a host / CDN / registrar listing every link on one domain
+// that has reached that level of the ladder.
+async function sendEscalationNotice(domain, step, leaks, user, originalLinks) {
+  const mailer = getMailer();
+  if (!mailer || !step.emails.length) return false;
+  const { subject, body } = escalation.buildNotice({
+    user, originalLinks, urls: leaks.map((l) => l.url), domain, level: step.level, followUp: true, orgName: step.org, forceList: true,
+  });
+  try {
+    await mailer.sendMail({ from: process.env.REPORT_FROM_EMAIL, to: step.emails.join(', '), subject, text: body });
+    return true;
+  } catch (err) {
+    console.warn(`Escalation notice (${step.level}) failed for ${domain}:`, err.message);
+    return false;
   }
 }
 
@@ -575,41 +525,11 @@ async function attemptConsolidatedTakedownNotice(domain, knownEmail, initialLeak
     }
   }
 
-  const agentName = process.env.DMCA_AGENT_NAME || '[DMCA_AGENT_NAME not set]';
-  const agentAddress = process.env.DMCA_AGENT_ADDRESS || '[DMCA_AGENT_ADDRESS not set]';
-  const agentEmail = process.env.DMCA_AGENT_EMAIL || process.env.REPORT_FROM_EMAIL;
   const urlList = Array.from(allUrls.keys());
-
-  const originalWorkLine = originalLinks?.length
-    ? `The copyrighted work at issue is original content created by ${user.name}. Representative example(s) of the original, authorized work can be found at:\n${originalLinks.join('\n')}`
-    : `The copyrighted work at issue is original content created by ${user.name}.`;
-
   const followUp = leaksOnDomainHasReminder(initialLeaks);
-  const subject = `${followUp ? 'Reminder: ' : ''}DMCA Takedown Notice — ${urlList.length} item(s) on ${domain}`;
-  const body = [
-    `This is a formal DMCA takedown notice under 17 U.S.C. §512.`,
-    ...(followUp ? [``, `This is a follow-up to our earlier notice(s). The content listed below is still accessible.`] : []),
-    ``,
-    `I am ${agentName}, submitting this notice as the authorized agent acting on behalf of the copyright owner, ${user.name}, regarding copyrighted content published without authorization at the following URL(s) on ${domain}:`,
-    ``,
-    ...urlList.map((u) => `- ${u}`),
-    ``,
-    originalWorkLine,
-    ``,
-    `I have a good faith belief that use of this material in the manner complained of is not authorized by the copyright owner, its agent, or the law.`,
-    `I swear, under penalty of perjury, that the information in this notice is accurate and that I am authorized to act on behalf of the owner of the copyright that is allegedly infringed.`,
-    ``,
-    `Please remove or disable access to this content as soon as possible.`,
-    ``,
-    `Contact information for the person submitting this notice:`,
-    `Name: ${agentName}`,
-    `Address: ${agentAddress}`,
-    `Email: ${agentEmail}`,
-    ``,
-    `Electronically Signed: ${agentName}`,
-    ``,
-    `Reference: SentryVo case for ${user.email}`,
-  ].join('\n');
+  const { subject, body } = escalation.buildNotice({
+    user, originalLinks, urls: urlList, domain, level: 'site', followUp, forceList: true,
+  });
 
   try {
     await mailer.sendMail({
@@ -1032,15 +952,44 @@ async function runDailyScanForUser(user) {
 
     const knownEntry = await db.getSiteContactEmail(domain);
     if (knownEntry) {
-      const result = await attemptConsolidatedTakedownNotice(domain, knownEntry.email, leaksOnDomain, user, originalLinks);
-      if (result.sent) {
-        for (const leakId of result.leakIds) {
-          await db.markLeakStatus(leakId, 'reported');
+      // New links and links still at the "site" step: one consolidated
+      // notice to the site's email (as before). Repeats that reached a
+      // higher step of the ladder: one consolidated notice per step to
+      // the host / CDN / registrar (escalation.js).
+      const siteLeaks = leaksOnDomain.filter((l) => !(l.report_count > 0));
+      const higher = new Map(); // level -> { step, leaks }
+      const repeats = leaksOnDomain.filter((l) => l.report_count > 0);
+      if (repeats.length) {
+        const contacts = await escalation.getContacts(repeats[0].url, { knownSiteEmail: knownEntry.email });
+        const ladder = contacts.majorPlatform
+          ? [{ level: 'site', emails: [knownEntry.email] }]
+          : escalation.buildLadder(contacts, { advanced: escalation.advancedEscalationAllowed(user) });
+        for (const leak of repeats) {
+          const { step, formStep } = escalation.pickStep(ladder, leak.report_count);
+          if (formStep) await db.setEscalationForm([leak.id], formStep.org, formStep.form);
+          if (!step || step.level === 'site') { siteLeaks.push(leak); continue; }
+          if (!higher.has(step.level)) higher.set(step.level, { step, leaks: [] });
+          higher.get(step.level).leaks.push(leak);
         }
       }
-      // If it failed to send, everything on this domain (including any
-      // newly-crawled leaks already inserted) simply stays 'found' and
-      // gets retried on the next scan.
+      if (siteLeaks.length) {
+        const result = await attemptConsolidatedTakedownNotice(domain, knownEntry.email, siteLeaks, user, originalLinks);
+        if (result.sent) {
+          for (const leakId of result.leakIds) {
+            await db.markLeakStatus(leakId, 'reported');
+          }
+          await db.recordNotices(result.leakIds, 'site', knownEntry.email);
+        }
+        // If it failed to send, everything on this domain (including any
+        // newly-crawled leaks already inserted) simply stays 'found' and
+        // gets retried on the next scan.
+      }
+      for (const { step, leaks } of higher.values()) {
+        if (await sendEscalationNotice(domain, step, leaks, user, originalLinks)) {
+          for (const leak of leaks) await db.markLeakStatus(leak.id, 'reported');
+          await db.recordNotices(leaks.map((l) => l.id), step.level, step.emails.join(', '));
+        }
+      }
       continue;
     }
 
@@ -1050,6 +999,7 @@ async function runDailyScanForUser(user) {
       const result = await attemptTakedownNotice(leak, user, originalLinks);
       if (result.sent) {
         await db.markLeakStatus(leak.id, 'reported');
+        await db.recordNotices([leak.id], result.level, result.recipient);
       } else if (result.reason === 'major_platform') {
         await db.markLeakStatus(leak.id, 'manual_review');
       }

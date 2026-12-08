@@ -41,12 +41,12 @@ document.addEventListener('DOMContentLoaded', () => {
   initFreeScan();
 });
 
-// ---------------- Partner referrals (Lemon Squeezy affiliates) ----------------
-// A partner's link looks like https://www.sentryvo.com/?aff=CODE. Lemon
-// Squeezy's affiliate.js tracks it too, but the code is also kept here so it
-// survives ad blockers and reaches the checkout, which our server builds.
+// ---------------- Partner referrals ----------------
+// A partner's link looks like https://www.sentryvo.com/?aff=CODE. The code
+// is kept here and sent with the sign-up; the server saves it on the account
+// (users.referral_code), so referrals don't depend on the payment provider.
 const REFERRAL_KEY = 'sv_referral';
-const REFERRAL_DAYS = 60; // keep in line with the cookie length in Lemon Squeezy
+const REFERRAL_DAYS = 60; // the 60-day referral window
 const REFERRAL_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 
 function rememberReferral() {
@@ -56,10 +56,6 @@ function rememberReferral() {
 }
 
 function getReferralCode() {
-  try {
-    const fromLemon = window.LemonSqueezy?.Affiliate?.GetID?.();
-    if (fromLemon && REFERRAL_PATTERN.test(String(fromLemon))) return String(fromLemon);
-  } catch (e) { /* affiliate.js not loaded */ }
   try {
     const saved = JSON.parse(localStorage.getItem(REFERRAL_KEY) || 'null');
     if (saved && REFERRAL_PATTERN.test(saved.code) && Date.now() - saved.at < REFERRAL_DAYS * 86400000) return saved.code;
@@ -184,8 +180,7 @@ function initRegisterForm() {
         resultPanel.classList.remove('hidden');
       }
 
-      // Lemon Squeezy's hosted checkout is a plain redirect — no signed
-      // payload needed (unlike the PayFast flow this replaced).
+      // The payment provider's hosted checkout (billing.js on the server).
       window.location.href = checkoutUrl;
     } catch (err) {
       console.error('Registration/checkout error:', err);

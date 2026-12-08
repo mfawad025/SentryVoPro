@@ -10,8 +10,8 @@
  *   parseWebhook(rawBody)                -> neutral event (see lemonsqueezy.js parseWebhook)
  *   allowTestMode()                      -> whether test payments may activate accounts
  *
- * New checkouts use BILLING_PROVIDER ('lemonsqueezy' by default, or
- * 'paddle'). Webhooks from BOTH providers are always handled (each has its
+ * New checkouts use BILLING_PROVIDER ('paddle' by default; Lemon Squeezy
+ * suspended the store, so 'lemonsqueezy' would only fail). Webhooks from BOTH providers are always handled (each has its
  * own URL), so existing Lemon Squeezy subscribers keep working while new
  * customers pay through Paddle. users.billing_provider records who bills
  * each account (NULL = Lemon Squeezy, every account from before this).
@@ -27,9 +27,16 @@ const PROVIDERS = {
   paddle: require('./paddle'),
 };
 
+// Paddle by default: the Lemon Squeezy store is suspended, so it takes no
+// new checkouts. Its webhook stays (old subscribers' events are still applied).
 function providerName() {
-  const name = String(process.env.BILLING_PROVIDER || 'lemonsqueezy').toLowerCase();
-  return PROVIDERS[name] ? name : 'lemonsqueezy';
+  const name = String(process.env.BILLING_PROVIDER || 'paddle').toLowerCase();
+  return PROVIDERS[name] ? name : 'paddle';
+}
+
+// Whether the current provider can take a payment for this plan now.
+function checkoutReady(planKey) {
+  return provider().hasCheckout(planKey);
 }
 
 function provider(name = providerName()) {
@@ -91,4 +98,4 @@ async function handleWebhook(providerKey, rawBody, headers) {
   return { httpStatus: 200, body: { received: true } };
 }
 
-module.exports = { PROVIDERS, providerName, provider, createCheckout, handleWebhook };
+module.exports = { PROVIDERS, providerName, provider, checkoutReady, createCheckout, handleWebhook };

@@ -475,7 +475,7 @@
     if (data.customerPortalUrl) {
       portalWrap.innerHTML = `<a href="${escapeAttr(safeUrl(data.customerPortalUrl))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Manage Subscription</a>`;
     } else {
-      portalWrap.innerHTML = `<p style="font-size:.85rem; color:var(--text-low);">To manage or cancel your subscription, use the link in the receipt email from our payment provider (Lemon Squeezy or Paddle), or <a href="contact.html" style="color:var(--rust);">contact us</a> for help.</p>`;
+      portalWrap.innerHTML = `<p style="font-size:.85rem; color:var(--text-low);">To manage or cancel your subscription, use the link in the receipt email from our payment provider, or <a href="contact.html" style="color:var(--rust);">contact us</a> for help.</p>`;
     }
   }
 

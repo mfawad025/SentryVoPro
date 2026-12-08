@@ -371,6 +371,12 @@ app.post('/api/register', accountLimiter, async (req, res) => {
     const officialLinks = officialLinksOrError(res, originalLinks, { required: true });
     if (!officialLinks) return;
 
+    // No account is created when no payment can be taken for this plan
+    // (e.g. Paddle not set up yet), so nobody is left half signed up.
+    if (!billing.checkoutReady(plan)) {
+      return res.status(503).json({ error: 'Sign-up is paused for a few days while we finish setting up payments. Please try again soon, or contact support@sentryvo.com.' });
+    }
+
     const existing = await db.getUserByEmail(email);
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -430,6 +436,10 @@ app.post('/api/register/agency', accountLimiter, async (req, res) => {
     }
     if (req.body?.notAdult !== true) {
       return res.status(400).json({ error: NOT_ADULT_ERROR });
+    }
+
+    if (!billing.checkoutReady(tier)) {
+      return res.status(503).json({ error: 'Sign-up is paused for a few days while we finish setting up payments. Please try again soon, or contact support@sentryvo.com.' });
     }
 
     const existing = await db.getUserByEmail(email);
@@ -1686,7 +1696,9 @@ app.post('/api/admin/end-service', async (req, res) => {
       endsAt: out.user.ending_at,
       noticeSent: out.noticeSent,
       noticeError: out.noticeError,
-      reminder: `Cancel this customer's subscription in ${user.billing_provider === 'paddle' ? 'Paddle' : 'Lemon Squeezy'} so it ends by this date and they are not charged again.`,
+      reminder: user.billing_provider === 'paddle'
+        ? "Cancel this customer's subscription in Paddle so it ends by this date and they are not charged again."
+        : 'This customer was billed through Lemon Squeezy (store suspended): check that no further payment can be taken.',
     });
   } catch (err) {
     console.error('End-service error:', err.message);

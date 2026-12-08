@@ -229,7 +229,7 @@ function initFreeScan() {
     const alias = input.value.trim();
     if (alias.length < 2) {
       resultsBox.classList.remove('hidden');
-      resultsBox.innerHTML = `<p style="color:var(--rust); font-size:.85rem; margin:0;">Enter a name or username to scan.</p>`;
+      resultsBox.innerHTML = `<p style="color:var(--rust); font-size:.85rem; margin:0;">Enter a product title or creator name to scan.</p>`;
       return;
     }
 
@@ -260,8 +260,10 @@ function initFreeScan() {
 
       if (!data.results || !data.results.length) {
         resultsBox.innerHTML = `
-          <p style="color:var(--teal); font-size:.9rem; margin:0 0 4px;">No obvious leaks found in a quick scan of "${escapeHtml(alias)}".</p>
-          <p style="color:var(--text-low); font-size:.78rem; margin:0;">A full subscription scans daily across more sources — sign up for ongoing coverage.</p>`;
+          <p style="color:var(--teal); font-size:.9rem; margin:0 0 4px;">No leak pages found in a quick scan of "${escapeHtml(alias)}".</p>
+          <p style="color:var(--text-low); font-size:.78rem; margin:0;">This quick scan checks a few searches once. A plan scans every day, adds reverse image search, and sends takedown notices for you.</p>
+          ${signupFormHtml()}`;
+        wireSignup();
         return;
       }
 
@@ -277,15 +279,17 @@ function initFreeScan() {
 
       const moreNote =
         data.totalFound > data.results.length
-          ? `<p style="color:var(--text-low); font-size:.78rem; margin-top:10px;">+ ${data.totalFound - data.results.length} more found — full list &amp; automatic takedowns with a subscription.</p>`
+          ? `<p style="color:var(--text-low); font-size:.78rem; margin-top:10px;">+ ${data.totalFound - data.results.length} more found. Leave your email below for the full list, or sign up for automatic takedowns.</p>`
           : '';
 
       resultsBox.innerHTML = `
-        <p style="color:var(--coral); font-size:.85rem; margin:0 0 4px; font-weight:600;">${data.totalFound} possible match(es) found:</p>
+        <p style="color:var(--coral); font-size:.85rem; margin:0 0 4px; font-weight:600;">${data.totalFound} page(s) found that name "${escapeHtml(alias)}":</p>
         ${rows}
         ${moreNote}
         <a href="register.html" class="btn btn-primary" style="margin-top:14px; display:inline-flex;">Get Full Protection</a>
+        ${signupFormHtml()}
       `;
+      wireSignup();
     } catch (err) {
       console.error('Free scan error:', err);
       resultsBox.innerHTML = `<p style="color:var(--rust); font-size:.85rem; margin:0;">Could not reach the scan server. Please try again in a moment.</p>`;
@@ -297,6 +301,54 @@ function initFreeScan() {
         btn.textContent = originalLabel;
       }
     }
+  }
+
+  // Optional: the visitor leaves their email to get the full list and
+  // help with removal. Creates a prospect for the admin; nothing is sent
+  // automatically.
+  function signupFormHtml() {
+    return `
+      <form id="free-scan-signup" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft);">
+        <label for="free-scan-email" style="display:block; font-size:.82rem; color:var(--text-hi); font-weight:600; margin-bottom:6px;">Email me the full list and how to get these removed</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="email" id="free-scan-email" placeholder="you@example.com" autocomplete="email" required style="flex:1 1 200px; min-width:0;">
+          <button type="submit" class="btn btn-teal">Send</button>
+        </div>
+        <label style="display:flex; gap:8px; align-items:flex-start; font-size:.74rem; color:var(--text-low); margin-top:8px; font-weight:400;">
+          <input type="checkbox" id="free-scan-consent" style="margin-top:2px; flex:none;">
+          <span>I agree that SentryVo may email me about these results. One person reads it and replies; unsubscribe any time. <a href="privacy.html" style="color:inherit;">Privacy</a></span>
+        </label>
+        <p id="free-scan-signup-msg" style="font-size:.8rem; margin:8px 0 0;"></p>
+      </form>`;
+  }
+
+  function wireSignup() {
+    const form = document.getElementById('free-scan-signup');
+    if (!form) return;
+    const msg = document.getElementById('free-scan-signup-msg');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('free-scan-email').value.trim();
+      const consent = document.getElementById('free-scan-consent').checked;
+      msg.style.color = 'var(--rust)';
+      if (!consent) { msg.textContent = 'Tick the box so we may email you.'; return; }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/scan/free/signup`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, consent: true }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not save your email — please try again.');
+        form.innerHTML = `<p style="color:var(--teal); font-size:.85rem; margin:0;">Thanks. We'll email you at ${escapeHtml(email)} about these results.</p>`;
+      } catch (err) {
+        msg.textContent = err.message;
+        submit.disabled = false;
+      }
+    });
   }
 
   btn.addEventListener('click', runScan);

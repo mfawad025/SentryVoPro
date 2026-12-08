@@ -57,6 +57,8 @@
 #free-scan-results{ margin-top:14px; font-size:.9rem; }
 #free-scan-results a{ color:var(--ink); }
 #free-scan-results .btn{ color:var(--on-rust); }
+#free-scan-signup input[type=email]{ padding:10px 12px; border:1px solid var(--line, #d8d3e6); border-radius:10px; font:inherit; font-size:.88rem; background:#fff; color:var(--ink); }
+#free-scan-signup .btn{ padding:10px 18px; }
 .h-trust{ display:flex; align-items:center; gap:12px; margin-top:22px; font-size:.9rem; color:var(--text-mid); flex-wrap:wrap; animation:hUp .9s 1.35s var(--ease) both; }
 .h-trust a{ color:var(--rust); font-weight:600; }
 

@@ -174,6 +174,7 @@ function topSites(results, n = 3) {
 }
 
 function buildDraft(p, results) {
+  if (p.consent_at) return requestedDraft(p, results);
   const name = p.handle;
   const sites = topSites(results);
   const siteText = sites.length > 1 ? `${sites.slice(0, -1).join(', ')} and ${sites[sites.length - 1]}` : sites[0] || 'several sites';
@@ -214,12 +215,37 @@ ${sender}, SentryVo`,
   };
 }
 
+// For someone who asked for their full list after a free scan: they asked
+// for the links, so they are included.
+function requestedDraft(p, results) {
+  const sender = CFG.fromName() || '{your name}';
+  const list = results.slice(0, 50).map((r) => `- ${r.url}`).join('\n');
+  const subject = `Your SentryVo scan results for "${p.handle}"`;
+  const body = `Hi,
+
+Thanks for running a free scan for "${p.handle}" on SentryVo. You asked for the full list, so here it is: ${results.length} page(s) that name it.
+
+${list || '(No pages were found in the quick scan.)'}
+
+Please check each one: some may be your own pages or ones you allowed. If any are copies posted without your permission, we can send the takedown notices for you, ask Google to remove them from search, and keep watching for new copies. Plans start at $19 a month: ${CFG.site()}/pricing.html
+
+Reply to this email if you have any questions.
+
+Best regards,
+${sender}
+SentryVo · www.sentryvo.com`;
+  return { subject, body };
+}
+
 // Added to every email at send time; the admin can't edit it away.
 function footer(p) {
+  const why = p.consent_at
+    ? `I'm writing because you asked for your results after a free scan on ${CFG.site().replace(/^https?:\/\//, '')}.`
+    : `I'm writing because this address is listed as your business contact on ${sourceLabel(p.contact_source)}.`;
   return `
 
 ---
-I'm writing because this address is listed as your business contact on ${sourceLabel(p.contact_source)}. If you'd rather not hear from us, unsubscribe here and we won't contact you again: ${optOutUrl(p.contact_email)}
+${why} If you'd rather not hear from us, unsubscribe here and we won't contact you again: ${optOutUrl(p.contact_email)}
 Privacy policy: ${CFG.site()}/privacy.html
 SentryVo, ${CFG.postal()}`;
 }
@@ -242,8 +268,10 @@ async function approvalProblems(p) {
   if (missing.length) problems.push(`Fill in these settings on Render first: ${missing.join(', ')}`);
   if (!p.contact_email) problems.push('No published business email (contact this creator by DM instead)');
   else if (await db.isEmailBlocked(p.contact_email)) problems.push('This address opted out');
-  if (!EMAIL_REGIONS.includes(p.region)) problems.push('Set the region to United States or Other. EU, UK and Canada prospects are contacted by DM only');
-  if (p.match_count < CFG.minMatches()) problems.push(`Needs at least ${CFG.minMatches()} matches (has ${p.match_count})`);
+  // Someone who asked for their results by email (free scan signup, with
+  // consent_at) may be emailed whatever their region or match count.
+  if (!p.consent_at && !EMAIL_REGIONS.includes(p.region)) problems.push('Set the region to United States or Other. EU, UK and Canada prospects are contacted by DM only');
+  if (!p.consent_at && p.match_count < CFG.minMatches()) problems.push(`Needs at least ${CFG.minMatches()} matches (has ${p.match_count})`);
   if (!p.draft_subject || !p.draft_body) problems.push('Build the email draft first');
   if (CLOSED.includes(p.status)) problems.push(`Already ${p.status.replace('_', ' ')}`);
   return problems;

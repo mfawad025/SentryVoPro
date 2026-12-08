@@ -303,6 +303,13 @@ async function initSchema() {
     );
     CREATE INDEX IF NOT EXISTS leak_notices_leak_idx ON leak_notices (leak_id);
 
+    -- Free scan email signup: what the visitor's scan found (so the signup
+    -- uses the server's own results, never ones sent by the browser), and
+    -- when a prospect gave consent to be contacted.
+    ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS results TEXT;
+    ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS prospect_id INTEGER;
+    ALTER TABLE prospects ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ;
+
     -- Small key/value store for scheduler state that must survive restarts
     -- (e.g. the day the admin's daily email was last sent).
     CREATE TABLE IF NOT EXISTS app_state (
@@ -527,6 +534,45 @@ async function claimFreeScan(visitorHash, alias) {
 // side (e.g. Serper.dev down) — they shouldn't lose it to our outage.
 async function releaseFreeScan(visitorHash) {
   await pool.query(`DELETE FROM free_scans WHERE visitor_hash = $1`, [visitorHash]);
+}
+
+async function saveFreeScanResults(visitorHash, results) {
+  await pool.query(`UPDATE free_scans SET results = $2 WHERE visitor_hash = $1`, [visitorHash, JSON.stringify(results)]);
+}
+
+async function getFreeScan(visitorHash) {
+  const result = await pool.query(`SELECT * FROM free_scans WHERE visitor_hash = $1`, [visitorHash]);
+  return result.rows[0] || null;
+}
+
+/**
+ * A visitor who ran the free scan asked for their results by email: one
+ * prospect per free scan (a second signup only updates the email). The
+ * scan's results are copied in, and consent_at records that they asked.
+ */
+async function addProspectFromFreeScan(visitorHash, email) {
+  const scan = await getFreeScan(visitorHash);
+  if (!scan || !scan.alias) return null;
+  let results = [];
+  try { results = JSON.parse(scan.results || '[]'); } catch { results = []; }
+  let prospect = scan.prospect_id ? await getProspect(scan.prospect_id) : null;
+  const fields = {
+    contact_email: email, contact_source: 'free_scan', match_count: results.length,
+    scanned_at: scan.scanned_at,
+  };
+  if (prospect) {
+    prospect = await updateProspect(prospect.id, fields);
+  } else {
+    prospect = await addProspect({
+      handle: scan.alias, aliases: scan.alias, region: 'unknown',
+      notes: `Asked for their results after a free scan on sentryvo.com (${new Date().toISOString().slice(0, 10)}).`,
+    });
+    prospect = await updateProspect(prospect.id, { ...fields, status: 'contact_found' });
+    await pool.query(`UPDATE free_scans SET prospect_id = $2 WHERE visitor_hash = $1`, [visitorHash, prospect.id]);
+    await replaceProspectResults(prospect.id, results);
+  }
+  await pool.query(`UPDATE prospects SET consent_at = NOW() WHERE id = $1`, [prospect.id]);
+  return getProspect(prospect.id);
 }
 
 async function createSession(token, userId, expiresAt) {
@@ -1291,6 +1337,9 @@ module.exports = {
   setAppState,
   countLeaksSince,
   claimFreeScan,
+  saveFreeScanResults,
+  getFreeScan,
+  addProspectFromFreeScan,
   releaseFreeScan,
   createSession,
   getSession,

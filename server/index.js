@@ -263,10 +263,10 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
     // Quotes would break out of the exact-phrase search below, so drop them.
     const alias = String(req.body?.alias || '').replace(/["“”]/g, '').trim();
     if (alias.length < 2) {
-      return res.status(400).json({ error: 'Enter a name or username to scan (at least 2 characters).' });
+      return res.status(400).json({ error: 'Enter a product title or creator name to scan (at least 2 characters).' });
     }
-    if (alias.length > 60) {
-      return res.status(400).json({ error: 'That name is too long — try just the stage name or username.' });
+    if (alias.length > 80) {
+      return res.status(400).json({ error: 'That is too long — try just the product title or your name.' });
     }
     if (req.cookies?.[FREE_SCAN_COOKIE_NAME]) {
       return res.status(429).json({ error: FREE_SCAN_USED_MESSAGE, alreadyUsed: true });
@@ -291,6 +291,9 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
     if (scan.queries && scan.failed === scan.queries) throw new Error('All free-scan searches failed');
     const results = scan.results;
     claimedHash = null; // the scan ran, so the free scan is now spent
+    // Kept for the optional email signup below (prospect results).
+    await db.saveFreeScanResults(visitorHash, results.slice(0, 50))
+      .catch((e) => console.error('Could not save free scan results:', e.message));
 
     res.cookie(FREE_SCAN_COOKIE_NAME, '1', {
       httpOnly: true,
@@ -311,6 +314,29 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
       await db.releaseFreeScan(claimedHash).catch((e) => console.error('Could not release free scan:', e.message));
     }
     res.status(502).json({ error: 'Scan is temporarily unavailable — please try again shortly.' });
+  }
+});
+
+// After a free scan, the visitor can leave their email to get the full
+// list and help removing the links. This only creates a prospect on the
+// admin's prospects page (with the consent date); nothing is emailed
+// until the admin approves a message there. The results come from the
+// visitor's own scan on the server, never from the request.
+app.post('/api/scan/free/signup', freeScanPerIpLimiter, async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) {
+      return res.status(400).json({ error: 'Enter a valid email address.' });
+    }
+    if (req.body?.consent !== true) {
+      return res.status(400).json({ error: 'Tick the box to agree that we can email you about your results.' });
+    }
+    const prospect = await db.addProspectFromFreeScan(freeScanVisitorHash(req), email);
+    if (!prospect) return res.status(400).json({ error: 'Run the free scan first.' });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Free scan signup error:', err.message);
+    res.status(500).json({ error: 'Could not save your email — please try again shortly.' });
   }
 });
 

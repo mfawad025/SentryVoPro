@@ -162,7 +162,8 @@
   }
 
   function row(p) {
-    const contact = p.contact_email ? `${esc(p.contact_email)}<small>from ${esc(p.contact_source)}</small>` : p.contact_source === 'none' ? '<span style="color:var(--text-low)">None published</span>' : '<span style="color:var(--text-low)">Not checked</span>';
+    const contact = p.contact_email && p.consent_at ? `${esc(p.contact_email)}<small>asked via free scan, ${esc(String(p.consent_at).slice(0, 10))}</small>`
+      : p.contact_email ? `${esc(p.contact_email)}<small>from ${esc(p.contact_source)}</small>` : p.contact_source === 'none' ? '<span style="color:var(--text-low)">None published</span>' : '<span style="color:var(--text-low)">Not checked</span>';
     const regionSel = `<select data-act="region" data-id="${p.id}" style="padding:6px; font-size:.8rem;">${Object.entries(state.regions).map(([v, l]) => `<option value="${v}" ${v === p.region ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
     const closed = ['sent', 'replied', 'opted_out', 'signed_up', 'skipped'].includes(p.status);
     const acts = [

@@ -1052,16 +1052,25 @@ async function sendReportIfDue(user, fallbackSince = new Date().toISOString()) {
 // summarised in an outreach email — never reported anywhere.
 const PROSPECT_MAX_ALIASES = 3;
 const PROSPECT_SKIP_HOSTS = ['onlyfans.com', 'fansly.com', 'linktr.ee', 'beacons.ai', 'allmylinks.com', 'carrd.co', 'linkin.bio',
-  'manyvids.com', 'fancentro.com', 'chaturbate.com', 'patreon.com', 'instagram.com', 'tiktok.com', 'youtube.com', 'throne.com'];
+  'manyvids.com', 'fancentro.com', 'chaturbate.com', 'patreon.com', 'instagram.com', 'tiktok.com', 'youtube.com', 'throne.com',
+  // Where creators sell: the official copies, never a leak.
+  'gumroad.com', 'teachable.com', 'kajabi.com', 'mykajabi.com', 'udemy.com', 'payhip.com', 'etsy.com', 'thinkific.com',
+  'podia.com', 'skillshare.com', 'coursera.org', 'amazon.com', 'goodreads.com', 'lemonsqueezy.com', 'sellfy.com',
+  'stan.store', 'ko-fi.com', 'shopify.com', 'myshopify.com', 'creativemarket.com', 'redbubble.com', 'society6.com',
+  'shutterstock.com', 'gettyimages.com', 'adobe.com', 'artstation.com', 'behance.net', 'deviantart.com'];
+
+// Free scan and prospect scan: one search per term for a product title or
+// creator name ("<name>" free download, ...), the same terms product
+// customers get (constants.js CUSTOMER_TYPES), merged.
+const PROSPECT_TERMS = [...new Set(Object.values(CUSTOMER_TYPES).flatMap((t) => t.searchTerms))];
 
 async function scanProspect(aliases, ownLinks = []) {
-  const siteGroups = await getLeakSiteGroups();
   const found = new Map();
   let queries = 0, failed = 0;
   for (const alias of aliases.slice(0, PROSPECT_MAX_ALIASES)) {
     // One alias's searches run side by side, so the website's free scan
     // (which uses this too) answers in a few seconds.
-    const list = buildTextQueries(alias, [], siteGroups);
+    const list = PROSPECT_TERMS.map((term) => `"${alias}" ${term}`);
     queries += list.length;
     const answers = await Promise.all(list.map((query) => searchGoogle(query).catch((err) => {
       failed++;

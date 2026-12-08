@@ -38,7 +38,7 @@ const { buildCheckoutUrl, verifyWebhookSignature } = require('./lemonsqueezy');
 const { startDailyScanCron } = require('./cron');
 const fingerprint = require('./fingerprint');
 const { searchGoogle } = require('./googleSearch');
-const { cleanCustomerType, cleanSellingPlatforms, customerTypeLabel } = require('./constants');
+const { cleanCustomerType, cleanSellingPlatforms, customerTypeLabel, cleanOfficialLinks } = require('./constants');
 
 const app = express();
 app.set('trust proxy', 1); // needed so express-rate-limit sees real visitor IPs behind Render/Railway/etc.
@@ -343,6 +343,21 @@ function cleanReferralCode(raw) {
 // self-service signup must tick the confirmation; the time is stored.
 const NOT_ADULT_ERROR = 'SentryVo does not protect adult content. Please confirm your content is not adult content to continue.';
 
+// Official product pages (ownership proof / own-content list). Returns the
+// clean links, or sends a 400 and returns null. `required`: at least one.
+function officialLinksOrError(res, input, { required }) {
+  const { links, invalid } = cleanOfficialLinks(input);
+  if (invalid.length) {
+    res.status(400).json({ error: `This doesn't look like a web address: ${String(invalid[0]).slice(0, 80)}. Paste full links such as https://yourname.com/course, one per line.` });
+    return null;
+  }
+  if (required && !links.length) {
+    res.status(400).json({ error: 'Add at least one link to your official product page (sales page, course platform, shop or portfolio). It proves ownership and is never reported. Do not paste the leaked link.' });
+    return null;
+  }
+  return links;
+}
+
 // ---------------- Registration (creates account + starts Lemon Squeezy checkout) ----------------
 app.post('/api/register', accountLimiter, async (req, res) => {
   try {
@@ -368,6 +383,8 @@ app.post('/api/register', accountLimiter, async (req, res) => {
 
     // Where they sell (Gumroad, Teachable, ...): optional, for reference.
     const platformList = cleanSellingPlatforms(platforms);
+    const officialLinks = officialLinksOrError(res, originalLinks, { required: true });
+    if (!officialLinks) return;
 
     const existing = await db.getUserByEmail(email);
     if (existing) {
@@ -392,10 +409,7 @@ app.post('/api/register', accountLimiter, async (req, res) => {
     const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
     await db.addAliases(userId, aliasList.length ? aliasList : [name]);
 
-    const linkList = Array.isArray(originalLinks)
-      ? originalLinks
-      : String(originalLinks || '').split('\n').map((l) => l.trim());
-    await db.addOriginalLinks(userId, linkList);
+    await db.addOriginalLinks(userId, officialLinks);
     if (referralCode) await db.setUserReferralCode(userId, referralCode);
     // Came from an outreach email (?ref=prospect-ID): mark that prospect signed up.
     if (req.body?.prospectRef) await require('./outreach').markSignedUp(req.body.prospectRef, userId).catch(() => {});
@@ -661,7 +675,9 @@ app.post('/api/dashboard/add-original-link', requireAuth, async (req, res) => {
   try {
     const url = req.body?.url?.trim();
     if (!url) return res.status(400).json({ error: 'url is required' });
-    await db.addOriginalLinks(req.user.id, [url]);
+    const links = officialLinksOrError(res, [url], { required: true });
+    if (!links) return;
+    await db.addOriginalLinks(req.user.id, links);
     res.json({ ok: true, message: 'Added — this link will never be flagged as a leak going forward' });
   } catch (err) {
     console.error('Add original link error:', err.message);
@@ -772,6 +788,8 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
     }
 
     const platformList = cleanSellingPlatforms(platforms);
+    const officialLinks = officialLinksOrError(res, originalLinks, { required: true });
+    if (!officialLinks) return;
     const passwordHash = bcrypt.hashSync(password, 10);
 
     const memberId = await db.createUser({
@@ -791,8 +809,7 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
     const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
     await db.addAliases(memberId, aliasList.length ? aliasList : [name]);
 
-    const linkList = Array.isArray(originalLinks) ? originalLinks : String(originalLinks || '').split('\n').map((l) => l.trim());
-    await db.addOriginalLinks(memberId, linkList);
+    await db.addOriginalLinks(memberId, officialLinks);
 
     res.json({ ok: true, memberId, message: `${name} added to your roster and active immediately` });
   } catch (err) {
@@ -1909,6 +1926,8 @@ app.post('/api/admin/add-client', async (req, res) => {
 
     // Where they sell (optional, for reference).
     const platformList = cleanSellingPlatforms(platforms);
+    const officialLinks = officialLinksOrError(res, originalLinks, { required: false });
+    if (!officialLinks) return;
 
     // Random, unusable password — the client sets their own real one via
     // the welcome email below. Nobody (including the admin) ever knows
@@ -1932,8 +1951,7 @@ app.post('/api/admin/add-client', async (req, res) => {
     const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
     await db.addAliases(userId, aliasList.length ? aliasList : [name]);
 
-    const linkList = Array.isArray(originalLinks) ? originalLinks : String(originalLinks || '').split('\n').map((l) => l.trim());
-    await db.addOriginalLinks(userId, linkList.filter(Boolean));
+    await db.addOriginalLinks(userId, officialLinks);
 
     // Send the client a real, working "set your password" link — reuses
     // the same token mechanism as the forgot-password flow.

@@ -636,7 +636,12 @@ async function replaceAliases(userId, aliasList) {
 async function addOriginalLinks(userId, urlList) {
   const clean = urlList.filter(Boolean);
   for (const url of clean) {
-    await pool.query(`INSERT INTO original_links (user_id, url) VALUES ($1, $2)`, [userId, url.trim()]);
+    // Skip a link the customer already has, so the list has no duplicates.
+    await pool.query(
+      `INSERT INTO original_links (user_id, url) SELECT $1, $2
+       WHERE NOT EXISTS (SELECT 1 FROM original_links WHERE user_id = $1 AND url = $2)`,
+      [userId, url.trim()]
+    );
   }
 }
 

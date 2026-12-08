@@ -290,7 +290,28 @@ function cleanSellingPlatforms(list) {
   return [...new Set(items)].slice(0, 12);
 }
 
+// ---- Ownership proof: the customer's official pages ----
+// Sales page, course platform, shop, portfolio... These are the customer's
+// own-content list (never reported as leaks) and their proof of ownership in
+// notices. Never the leaked link. Accepts a list or newline/comma text;
+// returns the clean http(s) links and the entries that were not web
+// addresses, so the form can say which one is wrong.
+const MAX_OFFICIAL_LINKS = 20;
+function cleanOfficialLinks(input) {
+  const raw = (Array.isArray(input) ? input : String(input || '').split(/[\n,]/)).map((l) => String(l || '').trim()).filter(Boolean);
+  const links = [], invalid = [];
+  for (const typed of raw) {
+    const item = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed) ? typed : `https://${typed}`;
+    let u;
+    try { u = new URL(item); } catch { invalid.push(typed); continue; }
+    if (!['http:', 'https:'].includes(u.protocol) || !/\.[a-z]{2,}$/i.test(u.hostname) || item.length > 500) { invalid.push(typed); continue; }
+    if (!links.includes(u.href)) links.push(u.href);
+  }
+  return { links: links.slice(0, MAX_OFFICIAL_LINKS), invalid };
+}
+
 module.exports = {
+  cleanOfficialLinks,
   CUSTOMER_TYPES,
   cleanCustomerType,
   customerTypeLabel,

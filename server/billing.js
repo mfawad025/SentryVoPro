@@ -66,6 +66,13 @@ async function handleWebhook(providerKey, rawBody, headers) {
     return { httpStatus: 200, body: { received: true, note: 'no matching account' } };
   }
 
+  // An account whose service was ended by the admin (endservice.js) is
+  // never brought back by a payment event; it is only logged.
+  if (user.ended_at && (ev.kind === 'order' || ev.kind === 'subscription')) {
+    console.warn(`${p.label} ${ev.name}: ${user.email} had their service ended on ${new Date(user.ended_at).toISOString()}; not changed. Check the subscription is cancelled.`);
+    return { httpStatus: 200, body: { received: true, note: 'service ended for this account' } };
+  }
+
   if (ev.kind === 'order') {
     await db.setUserActiveByCheckoutRef(user.checkout_ref, ev.subscriptionId);
     await db.setBillingProvider(user.id, p.name);

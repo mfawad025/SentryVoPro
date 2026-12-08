@@ -618,11 +618,39 @@ app.get('/api/dashboard/summary', requireAuth, async (req, res) => {
       aliases,
       originalLinks,
       customerPortalUrl: target.ls_customer_portal_url || null,
+      // Service ending (endservice.js): the date, and whether it has ended.
+      serviceEndsAt: target.ending_at || null,
+      serviceEnded: Boolean(target.ended_at),
       summary,
     });
   } catch (err) {
     console.error('Dashboard summary error:', err.message);
     res.status(500).json({ error: 'Could not load dashboard data' });
+  }
+});
+
+// The customer's data to keep: JSON (everything) or Excel (the links).
+// Works whatever the account's status, so a cancelled customer can still
+// download it. Agency owners can download a creator's (?userId=).
+app.get('/api/dashboard/export', requireAuth, async (req, res) => {
+  try {
+    const target = await resolveTargetUser(req);
+    if (!target) return res.status(403).json({ error: 'Not authorized to view this account' });
+    const day = new Date().toISOString().slice(0, 10);
+    if (req.query.format === 'xlsx') {
+      const { buildLeakExcelBuffer } = require('./excelReport');
+      const leaks = await db.getAllLeaksForUser(target.id, { limit: 100000, offset: 0 });
+      const buffer = await buildLeakExcelBuffer(target, leaks, await db.getLeakSummary(target.id));
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="sentryvo-links-${day}.xlsx"`);
+      return res.send(Buffer.from(buffer));
+    }
+    const data = await require('./endservice').buildExport(target);
+    res.setHeader('Content-Disposition', `attachment; filename="sentryvo-data-${day}.json"`);
+    res.type('application/json').send(JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.error('Data export error:', err.message);
+    res.status(500).json({ error: 'Could not build your data export' });
   }
 });
 
@@ -1622,6 +1650,75 @@ app.get('/api/admin/send-digest-now', async (req, res) => {
   } catch (err) {
     console.error('Manual digest trigger failed:', err.message);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ---------------- Admin: end service to an account, with notice ----------------
+// admin-end-service.html. POST /api/admin/end-service {email, days (30), reason, note}
+// marks the account to end in `days` days and emails the customer the
+// notice; scanning and reports continue until then (endservice.js).
+// POST /api/admin/end-service/undo {email} removes the end date (before it passes).
+// GET /api/admin/end-service lists the accounts marked to end.
+// GET /api/admin/export?email= downloads a customer's data (JSON).
+app.get('/api/admin/end-service', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try {
+    res.json({ accounts: await db.getEndingUsers(), defaultDays: require('./endservice').END_NOTICE_DAYS });
+  } catch (err) {
+    console.error('End-service list error:', err.message);
+    res.status(500).json({ error: 'Could not load the list' });
+  }
+});
+
+app.post('/api/admin/end-service', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try {
+    const endservice = require('./endservice');
+    const user = await db.getUserByEmail(String(req.body?.email || '').trim());
+    if (!user) return res.status(404).json({ error: 'No account with that email' });
+    if (user.ended_at) return res.status(400).json({ error: `Service for this account already ended on ${new Date(user.ended_at).toISOString().slice(0, 10)}` });
+    if (user.role === 'agency_member') return res.status(400).json({ error: 'This creator belongs to an agency. End the agency owner\'s account instead, or remove the creator from the agency.' });
+    const reasonKey = Object.keys(endservice.REASONS).includes(req.body?.reason) ? req.body.reason : 'adult_content';
+    const note = String(req.body?.note || '').trim().slice(0, 1000) || null;
+    const out = await endservice.startEnding(user, { days: req.body?.days, reasonKey, note });
+    res.json({
+      ok: true,
+      endsAt: out.user.ending_at,
+      noticeSent: out.noticeSent,
+      noticeError: out.noticeError,
+      reminder: `Cancel this customer's subscription in ${user.billing_provider === 'paddle' ? 'Paddle' : 'Lemon Squeezy'} so it ends by this date and they are not charged again.`,
+    });
+  } catch (err) {
+    console.error('End-service error:', err.message);
+    res.status(500).json({ error: 'Could not mark the account' });
+  }
+});
+
+app.post('/api/admin/end-service/undo', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try {
+    const user = await db.getUserByEmail(String(req.body?.email || '').trim());
+    if (!user) return res.status(404).json({ error: 'No account with that email' });
+    if (user.ended_at) return res.status(400).json({ error: 'The end date already passed and the account is cancelled. Reactivate it by hand if needed.' });
+    await db.clearEnding(user.id);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('End-service undo error:', err.message);
+    res.status(500).json({ error: 'Could not undo' });
+  }
+});
+
+app.get('/api/admin/export', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try {
+    const user = await db.getUserByEmail(String(req.query.email || '').trim());
+    if (!user) return res.status(404).json({ error: 'No account with that email' });
+    const data = await require('./endservice').buildExport(user);
+    res.setHeader('Content-Disposition', `attachment; filename="sentryvo-data-${user.id}-${new Date().toISOString().slice(0, 10)}.json"`);
+    res.type('application/json').send(JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.error('Admin export error:', err.message);
+    res.status(500).json({ error: 'Could not build the export' });
   }
 });
 

@@ -96,6 +96,9 @@ async function runScheduledCheck(source = 'cron') {
   checkInProgress = true;
   lastCheck = { source, at: new Date().toISOString() };
   try {
+    // Accounts whose service end date passed (endservice.js) stop before
+    // the scans, so they are not scanned again.
+    await require('./endservice').endDueAccounts().catch((err) => console.error('Ending accounts failed:', err.message));
     const results = await runDailyScanForAllUsers();
     if (results.length) {
       console.log(`[${new Date().toISOString()}] (${source}) Scanned ${results.length} client(s) that were due.`);

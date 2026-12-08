@@ -311,6 +311,14 @@ async function initSchema() {
     -- subscription columns hold that provider's subscription id and status.
     ALTER TABLE users ADD COLUMN IF NOT EXISTS billing_provider TEXT;
 
+    -- Ending service (endservice.js): the admin marked the account to end on
+    -- ending_at (e.g. adult content, which SentryVo no longer serves).
+    -- Scanning and reports continue until then; then status = 'cancelled'.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS ending_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS ending_reason TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS ending_notice_sent_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS ended_at TIMESTAMPTZ;
+
     ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS results TEXT;
     ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS prospect_id INTEGER;
     ALTER TABLE prospects ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ;
@@ -430,6 +438,58 @@ async function getUserBySubscriptionId(subscriptionId) {
 }
 
 // Applies a Lemon Squeezy subscription change to one account.
+// ---------- Ending service (endservice.js) ----------
+async function setEnding(userId, endingAt, reason) {
+  const result = await pool.query(
+    `UPDATE users SET ending_at = $2, ending_reason = $3, ended_at = NULL WHERE id = $1 RETURNING *`,
+    [userId, endingAt, reason]
+  );
+  return result.rows[0] || null;
+}
+
+async function clearEnding(userId) {
+  const result = await pool.query(
+    `UPDATE users SET ending_at = NULL, ending_reason = NULL, ending_notice_sent_at = NULL WHERE id = $1 RETURNING *`,
+    [userId]
+  );
+  return result.rows[0] || null;
+}
+
+async function markEndingNoticeSent(userId) {
+  await pool.query(`UPDATE users SET ending_notice_sent_at = NOW() WHERE id = $1`, [userId]);
+}
+
+// Accounts marked to end, ended or not, soonest first (admin page).
+async function getEndingUsers() {
+  const result = await pool.query(
+    `SELECT id, name, email, plan, status, role, agency_id, billing_provider, ending_at, ending_reason, ending_notice_sent_at, ended_at
+       FROM users WHERE ending_at IS NOT NULL ORDER BY ending_at`
+  );
+  return result.rows;
+}
+
+async function getEndingDue() {
+  const result = await pool.query(`SELECT * FROM users WHERE ending_at IS NOT NULL AND ending_at <= NOW() AND ended_at IS NULL`);
+  return result.rows;
+}
+
+// The end date passed: the account (and an agency's creators) stops.
+async function endAccount(user) {
+  await pool.query(`UPDATE users SET status = 'cancelled', ended_at = NOW() WHERE id = $1`, [user.id]);
+  if (user.role === 'agency_owner' && user.agency_id) {
+    await pool.query(`UPDATE users SET status = 'cancelled' WHERE agency_id = $1 AND role = 'agency_member'`, [user.agency_id]);
+  }
+}
+
+async function getLeakNoticesForUser(userId) {
+  const result = await pool.query(
+    `SELECT n.leak_id, n.level, n.recipient, n.sent_at FROM leak_notices n JOIN leaks l ON l.id = n.leak_id
+      WHERE l.user_id = $1 ORDER BY n.sent_at`,
+    [userId]
+  );
+  return result.rows;
+}
+
 async function setBillingProvider(userId, provider) {
   await pool.query(`UPDATE users SET billing_provider = $1 WHERE id = $2`, [provider, userId]);
 }
@@ -1347,6 +1407,13 @@ module.exports = {
   countLeaksSince,
   claimFreeScan,
   setBillingProvider,
+  setEnding,
+  clearEnding,
+  markEndingNoticeSent,
+  getEndingUsers,
+  getEndingDue,
+  endAccount,
+  getLeakNoticesForUser,
   saveFreeScanResults,
   getFreeScan,
   addProspectFromFreeScan,

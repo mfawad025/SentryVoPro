@@ -67,6 +67,11 @@
       <p style="margin:0;">Could not load your dashboard. <a href="login.html" style="color:var(--rust);">Log in again</a>.</p>
     </div>
 
+    <!-- Service ending (admin set an end date, endservice.js) -->
+    <div id="ending-banner" class="dash-panel hidden" style="border-color:var(--rust);">
+      <p style="margin:0; font-size:.92rem;" id="ending-text"></p>
+    </div>
+
     <!-- ===================== OVERVIEW ===================== -->
     <div class="tab-panel" data-panel="overview">
       <div class="dash-stats">
@@ -201,6 +206,14 @@
         </form>
         <p class="confirm-note" id="add-link-status" style="min-height:1.2em; font-size:.82rem; margin-top:8px;"></p>
       </div>
+      <div class="dash-panel" id="export-panel">
+        <div class="dash-panel-head"><h3 style="margin:0;">Download Your Data</h3></div>
+        <p style="font-size:.85rem; color:var(--text-low); margin-top:0;">Everything we hold about your monitoring: your names and titles, official pages, every link found with its status, and every takedown notice sent.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a class="btn btn-primary" id="export-xlsx" href="#">Links (Excel)</a>
+          <a class="btn" id="export-json" href="#">All data (JSON)</a>
+        </div>
+      </div>
     </div>
 
     <!-- ===================== BILLING ===================== -->
@@ -276,6 +289,21 @@
         `Logged in as<br><strong style="color:var(--text-hi);">${escapeHtml(data.email)}</strong><br>` +
         `${escapeHtml(data.planLabel || data.plan)} plan`;
       renderUsage(data.usage);
+
+      document.getElementById('export-xlsx').href = `${SENTRYVO_BACKEND_URL}/api/dashboard/export?format=xlsx`;
+      document.getElementById('export-json').href = `${SENTRYVO_BACKEND_URL}/api/dashboard/export?format=json`;
+      if (data.serviceEndsAt) {
+        const endDay = new Date(data.serviceEndsAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('ending-text').innerHTML = data.serviceEnded
+          ? `Your SentryVo service ended on ${escapeHtml(endDay)}. Scanning and takedown notices have stopped. You can still <a href="#" data-goto="profile" style="color:var(--rust);">download your data</a>.`
+          : `Your SentryVo service ends on <strong>${escapeHtml(endDay)}</strong>. Until then scanning, takedown notices and reports continue as normal. <a href="#" data-goto="profile" style="color:var(--rust);">Download your data</a> any time.`;
+        document.getElementById('ending-banner').classList.remove('hidden');
+        document.querySelector('#ending-text [data-goto]').addEventListener('click', (e) => {
+          e.preventDefault();
+          document.querySelector('.dash-link[data-tab="profile"]').click();
+          document.getElementById('export-panel').scrollIntoView({ behavior: 'smooth' });
+        });
+      }
 
       // The four honest counts (db.getLeakSummary).
       const s = data.summary || {};

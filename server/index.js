@@ -5,7 +5,8 @@
  *    where they sell, the names and product titles to monitor, and links
  *    to the CUSTOMER'S OWN official pages (proof of ownership — never the
  *    infringing link), then redirects to the hosted checkout.
- * 2. Lemon Squeezy webhook — activates the account once payment succeeds.
+ * 2. Payment webhooks (billing.js: Lemon Squeezy, Paddle) — activate the
+ *    account once payment succeeds.
  * 3. Real login sessions — a random token stored in the `sessions` table,
  *    set as an httpOnly cookie. Not a JWT — this is intentionally
  *    revocable (logout actually deletes the session row), which a
@@ -17,12 +18,10 @@
  *
  * IMPORTANT — before going live:
  *   - Set DATABASE_URL to your Neon (or other Postgres) connection string.
- *   - Create two products/variants in your Lemon Squeezy dashboard, grab
- *     each one's checkout link from Share, put them in .env.
- *   - Set your webhook URL in Lemon Squeezy to
- *     https://<your-backend>/api/lemonsqueezy/webhook, subscribed to at
- *     least order_created and subscription_created.
- *   - Copy the webhook signing secret into LEMONSQUEEZY_WEBHOOK_SECRET.
+ *   - Billing: see billing.js. BILLING_PROVIDER picks the provider for
+ *     new checkouts (lemonsqueezy, the default, or paddle); the settings
+ *     for each are in lemonsqueezy.js and paddle.js. Webhook URLs:
+ *     /api/lemonsqueezy/webhook and /api/paddle/webhook.
  */
 
 require('dotenv').config();
@@ -34,7 +33,7 @@ const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 
 const db = require('./db');
-const { buildCheckoutUrl, verifyWebhookSignature } = require('./lemonsqueezy');
+const billing = require('./billing');
 const { startDailyScanCron } = require('./cron');
 const fingerprint = require('./fingerprint');
 const { searchGoogle } = require('./googleSearch');
@@ -53,102 +52,26 @@ app.use(cookieParser());
 const SESSION_COOKIE_NAME = 'sv_session';
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-// The Lemon Squeezy webhook needs the RAW body to verify its signature, so
-// it must be registered before the general express.json() body parser.
-app.post(
-  '/api/lemonsqueezy/webhook',
-  express.raw({ type: 'application/json' }),
-  async (req, res) => {
+// Payment webhooks need the RAW body to verify their signatures, so they
+// are registered before the general express.json() body parser. Both
+// providers stay live (billing.js): Lemon Squeezy for existing
+// subscribers (do not remove this URL while any account is billed there),
+// Paddle for new ones once BILLING_PROVIDER=paddle.
+function billingWebhook(providerKey) {
+  return async (req, res) => {
     try {
-      const signature = req.header('X-Signature');
-      if (!verifyWebhookSignature(req.body, signature)) {
-        return res.status(401).json({ error: 'Invalid signature' });
-      }
-
-      const event = JSON.parse(req.body.toString('utf8'));
-      const eventName = event?.meta?.event_name;
-
-      // Test-mode orders are fake payments. They must never activate an
-      // account, so they are ignored unless LEMONSQUEEZY_ALLOW_TEST_MODE=true
-      // (only for deliberate testing).
-      if (event?.meta?.test_mode === true && process.env.LEMONSQUEEZY_ALLOW_TEST_MODE !== 'true') {
-        console.warn(`Lemon Squeezy webhook ${eventName}: ignored, it is a TEST MODE event`);
-        return res.status(200).json({ received: true, note: 'test mode event ignored' });
-      }
-
-      const checkoutRef = event?.meta?.custom_data?.user_id;
-      const isSubscription = event?.data?.type === 'subscriptions';
-      const subscriptionId = isSubscription ? String(event.data.id) : null;
-
-      // Find the account: by the checkout reference we passed to Lemon
-      // Squeezy, or else by the subscription id saved on activation.
-      let user = checkoutRef ? await db.getUserByCheckoutRef(String(checkoutRef)) : null;
-      if (!user && subscriptionId) user = await db.getUserBySubscriptionId(subscriptionId);
-      if (!user) {
-        console.warn(`Lemon Squeezy webhook ${eventName}: no matching account (checkout_ref ${checkoutRef || '-'}, subscription ${subscriptionId || '-'})`);
-        return res.status(200).json({ received: true, note: 'no matching account' });
-      }
-
-      if (eventName === 'order_created') {
-        await db.setUserActiveByCheckoutRef(user.checkout_ref, null);
-        console.log(`Activated ${user.email} via order_created`);
-      } else if (isSubscription && eventName.startsWith('subscription_')) {
-        // Every subscription_* event carries the subscription's current
-        // status, so one mapping covers created, updated, cancelled,
-        // resumed, expired, paused and unpaused.
-        const attrs = event.data.attributes || {};
-        const lsStatus = attrs.status;
-        const status = accountStatusFor(lsStatus);
-        await db.setSubscriptionState(user.id, {
-          status,
-          lsStatus,
-          endsAt: lsStatus === 'cancelled' ? attrs.ends_at : null,
-          subscriptionId,
-        });
-        if (user.role === 'agency_owner' && user.agency_id) {
-          await db.setAgencyMembersStatus(user.agency_id, status);
-        }
-        console.log(`${eventName}: ${user.email} is now ${status} (Lemon Squeezy status: ${lsStatus})`);
-
-        // Subscription events include a "manage your subscription" portal
-        // link — saved so the dashboard's Billing tab can link straight there.
-        const portalUrl = attrs.urls?.customer_portal;
-        if (portalUrl) await db.setCustomerPortalUrl(user.id, portalUrl);
-      } else {
-        // Invoice events (subscription_payment_failed/_success/_recovered)
-        // need no action here: Lemon Squeezy retries a failed payment and
-        // then sends subscription_updated with past_due or unpaid.
-        console.log(`Lemon Squeezy webhook received: ${eventName} for ${user.email} (no action taken)`);
-      }
-
-      res.status(200).json({ received: true });
+      const out = await billing.handleWebhook(providerKey, req.body, req.headers);
+      res.status(out.httpStatus).json(out.body);
     } catch (err) {
-      console.error('Lemon Squeezy webhook error:', err.message);
-      // Still 200 so Lemon Squeezy doesn't hammer retries for a parsing bug
+      console.error(`${billing.provider(providerKey).label} webhook error:`, err.message);
+      // Still 200 so the provider doesn't hammer retries for a parsing bug
       // on our side while we fix it — but log loudly so it gets noticed.
       res.status(200).json({ received: true, error: 'processing_failed' });
     }
-  }
-);
-
-// Maps a Lemon Squeezy subscription status to the account status the
-// scanner obeys. A cancelled subscription keeps scanning until its paid
-// period ends (Lemon Squeezy then sends subscription_expired). past_due
-// keeps scanning while Lemon Squeezy retries the payment; once the retries
-// fail it becomes unpaid and scanning stops.
-function accountStatusFor(lsStatus) {
-  switch (lsStatus) {
-    case 'active':
-    case 'on_trial':
-    case 'past_due':
-    case 'cancelled':
-      return 'active';
-    case 'paused':
-      return 'paused';
-    default: // 'expired', 'unpaid', or anything unknown
-      return 'expired';
-  }
+  };
 }
+app.post('/api/lemonsqueezy/webhook', express.raw({ type: 'application/json' }), billingWebhook('lemonsqueezy'));
+app.post('/api/paddle/webhook', express.raw({ type: 'application/json' }), billingWebhook('paddle'));
 
 // ---------------- Content fingerprints (admin) ----------------
 // Usage: POST https://api.sentryvo.com/api/admin/fingerprint/add?key=ADMIN_KEY&userId=ID
@@ -194,6 +117,15 @@ app.post(
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+
+// Public settings for checkout.html (Paddle.js). The client token is a
+// public, client-side key; the API key never leaves the server.
+app.get('/api/billing/config', (req, res) => {
+  res.json({
+    provider: billing.providerName(),
+    paddle: { clientToken: process.env.PADDLE_CLIENT_TOKEN || null, environment: process.env.PADDLE_ENVIRONMENT === 'sandbox' ? 'sandbox' : 'production' },
+  });
+});
 
 // ---------------- Auth middleware ----------------
 async function requireAuth(req, res, next) {
@@ -407,7 +339,7 @@ function termsWithinPlan(res, planKey, products, names) {
   return true;
 }
 
-// ---------------- Registration (creates account + starts Lemon Squeezy checkout) ----------------
+// ---------------- Registration (creates account + starts the checkout, billing.js) ----------------
 app.post('/api/register', accountLimiter, async (req, res) => {
   try {
     const { name, email, mobile, password, plan, platforms, aliases, originalLinks } = req.body || {};
@@ -456,7 +388,7 @@ app.post('/api/register', accountLimiter, async (req, res) => {
       customerType,
       contentAttested: true,
     });
-    // Use the row id itself as the checkout reference passed to Lemon Squeezy.
+    // Use the row id itself as the checkout reference passed to the payment provider.
     await db.setUserCheckoutRef(userId, String(userId));
 
     await db.addAliases(userId, productTerms, 'product');
@@ -467,7 +399,7 @@ app.post('/api/register', accountLimiter, async (req, res) => {
     // Came from an outreach email (?ref=prospect-ID): mark that prospect signed up.
     if (req.body?.prospectRef) await require('./outreach').markSignedUp(req.body.prospectRef, userId).catch(() => {});
 
-    const checkoutUrl = buildCheckoutUrl(plan, { userId, name, email, referralCode });
+    const checkoutUrl = await billing.createCheckout(plan, { userId, name, email, referralCode });
 
     res.json({ checkoutUrl, userId });
   } catch (err) {
@@ -524,7 +456,7 @@ app.post('/api/register/agency', accountLimiter, async (req, res) => {
     if (referralCode) await db.setUserReferralCode(ownerId, referralCode);
     if (req.body?.prospectRef) await require('./outreach').markSignedUp(req.body.prospectRef, ownerId).catch(() => {});
 
-    const checkoutUrl = buildCheckoutUrl(tier, { userId: ownerId, name: ownerName, email, referralCode });
+    const checkoutUrl = await billing.createCheckout(tier, { userId: ownerId, name: ownerName, email, referralCode });
 
     res.json({ checkoutUrl, agencyId, ownerId });
   } catch (err) {

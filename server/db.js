@@ -306,6 +306,11 @@ async function initSchema() {
     -- Free scan email signup: what the visitor's scan found (so the signup
     -- uses the server's own results, never ones sent by the browser), and
     -- when a prospect gave consent to be contacted.
+    -- Who bills this account (billing.js): NULL = Lemon Squeezy (every
+    -- account from before the payment module), or 'paddle'. The ls_*
+    -- subscription columns hold that provider's subscription id and status.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS billing_provider TEXT;
+
     ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS results TEXT;
     ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS prospect_id INTEGER;
     ALTER TABLE prospects ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ;
@@ -425,6 +430,10 @@ async function getUserBySubscriptionId(subscriptionId) {
 }
 
 // Applies a Lemon Squeezy subscription change to one account.
+async function setBillingProvider(userId, provider) {
+  await pool.query(`UPDATE users SET billing_provider = $1 WHERE id = $2`, [provider, userId]);
+}
+
 async function setSubscriptionState(userId, { status, lsStatus, endsAt, subscriptionId }) {
   await pool.query(
     `UPDATE users
@@ -1337,6 +1346,7 @@ module.exports = {
   setAppState,
   countLeaksSince,
   claimFreeScan,
+  setBillingProvider,
   saveFreeScanResults,
   getFreeScan,
   addProspectFromFreeScan,

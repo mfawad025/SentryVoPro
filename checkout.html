@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — SentryVo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" href="assets/logo-icon.png">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="style.css">
+<!-- Lemon Squeezy affiliate tracking: credits sales from partners' referral links -->
+<script>window.lemonSqueezyAffiliateConfig = { store: "mfawad442" };</script>
+<script src="https://lmsqueezy.com/affiliate.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a href="index.html" class="logo">
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--rust)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--rust)"/></svg><span>SentryVo</span>
+    </a>
+  </div>
+</header>
+
+<section class="page-header">
+  <div class="wrap">
+    <span class="eyebrow">Secure checkout</span>
+    <h1>Complete your payment.</h1>
+    <p class="lede" id="checkout-status">Opening the secure checkout…</p>
+  </div>
+</section>
+
+<!-- Paddle's "Default payment link" points here. Paddle.js opens the
+     checkout for the transaction in the address (?_ptxn=txn_...); the
+     public client token and environment come from GET /api/billing/config
+     (billing.js), so nothing here is tied to one store. -->
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script>
+(async function () {
+  const status = document.getElementById('checkout-status');
+  const fail = (msg) => { status.innerHTML = msg + ' <a href="contact.html" style="color:var(--rust);">Contact us</a> if this keeps happening.'; };
+  if (!new URLSearchParams(location.search).get('_ptxn')) return fail('This checkout link is incomplete. Please start again from the sign-up page.');
+  try {
+    const res = await fetch('https://api.sentryvo.com/api/billing/config');
+    const cfg = await res.json();
+    if (!window.Paddle || !cfg.paddle || !cfg.paddle.clientToken) return fail('The checkout is not available right now.');
+    if (cfg.paddle.environment === 'sandbox') Paddle.Environment.set('sandbox');
+    Paddle.Initialize({
+      token: cfg.paddle.clientToken,
+      checkout: { settings: { successUrl: location.origin + '/success.html' } },
+    });
+    status.textContent = 'The secure checkout is open. Payments are processed by Paddle, our merchant of record.';
+  } catch (e) {
+    fail('Could not load the checkout.');
+  }
+})();
+</script>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-bottom">
+      <span>© 2026 SentryVo. All rights reserved.</span>
+      <a href="https://x.com/SentryVo" target="_blank" rel="noopener noreferrer" style="color:inherit; display:inline-flex; align-items:center; margin:0 10px;" aria-label="SentryVo on X"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23 22h-6.9l-5.4-6.6L4.4 22H1.3l8.1-9.3L1 2h7l4.9 6.1L18.9 2Zm-1.2 18h1.9L7.4 4h-2l12.3 16Z"/></svg></a>
+      <span><a href="index.html" style="color:inherit;">Back to home</a></span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -102,4 +102,74 @@ function verifyWebhookSignature(rawBody, signatureHeader) {
   return crypto.timingSafeEqual(expectedBuf, givenBuf);
 }
 
-module.exports = { buildCheckoutUrl, verifyWebhookSignature };
+// Maps a Lemon Squeezy subscription status to the account status the
+// scanner obeys. A cancelled subscription keeps scanning until its paid
+// period ends (Lemon Squeezy then sends subscription_expired). past_due
+// keeps scanning while Lemon Squeezy retries the payment; once the retries
+// fail it becomes unpaid and scanning stops.
+function accountStatusFor(lsStatus) {
+  switch (lsStatus) {
+    case 'active':
+    case 'on_trial':
+    case 'past_due':
+    case 'cancelled':
+      return 'active';
+    case 'paused':
+      return 'paused';
+    default: // 'expired', 'unpaid', or anything unknown
+      return 'expired';
+  }
+}
+
+/**
+ * A verified webhook body -> the provider-neutral event billing.js expects:
+ * { name, testMode, checkoutRef, subscriptionId, kind, status,
+ *   providerStatus, endsAt, portalUrl }
+ *   kind: 'order'        a first payment: activate the account
+ *         'subscription' a subscription changed: apply `status`
+ *         'other'        nothing to do
+ */
+function parseWebhook(rawBody) {
+  const event = JSON.parse(rawBody.toString('utf8'));
+  const name = event?.meta?.event_name || '';
+  const isSubscription = event?.data?.type === 'subscriptions';
+  const attrs = event?.data?.attributes || {};
+  const out = {
+    name,
+    testMode: event?.meta?.test_mode === true,
+    checkoutRef: event?.meta?.custom_data?.user_id ? String(event.meta.custom_data.user_id) : null,
+    subscriptionId: isSubscription ? String(event.data.id) : null,
+    kind: 'other', status: null, providerStatus: null, endsAt: null, portalUrl: null,
+  };
+  if (name === 'order_created') {
+    out.kind = 'order';
+  } else if (isSubscription && name.startsWith('subscription_')) {
+    // Every subscription_* event carries the subscription's current status,
+    // so one mapping covers created, updated, cancelled, resumed, expired,
+    // paused and unpaused. Invoice events (subscription_payment_*) are
+    // 'other': Lemon Squeezy retries a failed payment and then sends
+    // subscription_updated with past_due or unpaid.
+    out.kind = 'subscription';
+    out.providerStatus = attrs.status;
+    out.status = accountStatusFor(attrs.status);
+    out.endsAt = attrs.status === 'cancelled' ? attrs.ends_at || null : null;
+    // A "manage your subscription" link for the dashboard's Billing tab.
+    out.portalUrl = attrs.urls?.customer_portal || null;
+  }
+  return out;
+}
+
+module.exports = {
+  name: 'lemonsqueezy',
+  label: 'Lemon Squeezy',
+  // Test-mode orders are fake payments and never activate an account,
+  // unless LEMONSQUEEZY_ALLOW_TEST_MODE=true (deliberate testing only).
+  allowTestMode: () => process.env.LEMONSQUEEZY_ALLOW_TEST_MODE === 'true',
+  hasCheckout: (planKey) => Boolean(CHECKOUT_URLS[planKey]),
+  createCheckout: async (planKey, opts) => buildCheckoutUrl(planKey, opts),
+  verifyWebhook: (rawBody, headers) => verifyWebhookSignature(rawBody, headers['x-signature']),
+  parseWebhook,
+  accountStatusFor,
+  // Kept for anything that still imports them directly.
+  buildCheckoutUrl, verifyWebhookSignature,
+};

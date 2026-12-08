@@ -101,6 +101,14 @@ function getProspectRef() {
   return '';
 }
 
+// ---------------- What the customer protects ----------------
+// Same keys and examples as CUSTOMER_TYPES in server/constants.js.
+window.SENTRYVO_CUSTOMER_TYPES = {
+  course_ebook: { label: 'Courses or ebooks', namesExample: 'Photo Editing Masterclass, YourBrand, yourusername' },
+  photo_art: { label: 'Photography or art', namesExample: 'YourStudio, yourusername, Series Title' },
+  other_digital: { label: 'Other digital products (templates, presets, software)', namesExample: 'Lightroom Preset Pack, YourBrand, yourusername' },
+};
+
 // ---------------- Registration + Lemon Squeezy checkout flow ----------------
 // Point this at your deployed backend (see /server/README.md).
 // Use http://localhost:4242 while testing locally.
@@ -126,35 +134,13 @@ function initRegisterForm() {
     const originalLinksRaw = form.querySelector('#original-links')?.value.trim() || '';
     const originalLinks = originalLinksRaw ? originalLinksRaw.split('\n').map((l) => l.trim()).filter(Boolean) : [];
 
-    let platforms = [];
-    if (plan === 'single') {
-      const selected = form.querySelector('#platform-single').value;
-      if (selected === 'Other') {
-        const otherName = form.querySelector('#single-other-name')?.value.trim();
-        const otherLink = form.querySelector('#single-other-link')?.value.trim();
-        if (!otherName) {
-          if (statusEl) { statusEl.textContent = 'Enter the name of your platform.'; statusEl.style.color = 'var(--rust)'; }
-          return;
-        }
-        platforms = [otherName];
-        if (otherLink) originalLinks.push(otherLink);
-      } else {
-        platforms = [selected];
-      }
-    } else {
-      platforms = Array.from(form.querySelectorAll('.platform-checkbox:checked')).map((cb) => cb.value);
-      const otherChecked = form.querySelector('#multi-other-checkbox')?.checked;
-      if (otherChecked) {
-        const otherName = form.querySelector('#multi-other-name')?.value.trim();
-        const otherLink = form.querySelector('#multi-other-link')?.value.trim();
-        if (!otherName) {
-          if (statusEl) { statusEl.textContent = 'Enter the name of your other platform.'; statusEl.style.color = 'var(--rust)'; }
-          return;
-        }
-        platforms.push(otherName);
-        if (otherLink) originalLinks.push(otherLink);
-      }
+    const customerType = form.querySelector('input[name="customer-type"]:checked')?.value || '';
+    const platforms = Array.from(form.querySelectorAll('.sell-platform:checked')).map((cb) => cb.value);
+    if (form.querySelector('#sell-other-checkbox')?.checked) {
+      const otherName = form.querySelector('#sell-other-name')?.value.trim();
+      if (otherName) platforms.push(otherName);
     }
+    const notAdult = !!form.querySelector('#not-adult')?.checked;
 
     if (!name || !email || !mobile || !password) return;
     const referralCode = referralCodeFor(form);
@@ -162,12 +148,12 @@ function initRegisterForm() {
       if (statusEl) { statusEl.textContent = 'That referral code doesn\'t look right. Use letters, numbers, - or _, or leave it empty.'; statusEl.style.color = 'var(--rust)'; }
       return;
     }
-    if (!platforms.length) {
-      if (statusEl) { statusEl.textContent = 'Select at least one platform.'; statusEl.style.color = 'var(--rust)'; }
+    if (!customerType) {
+      if (statusEl) { statusEl.textContent = 'Choose what you want to protect.'; statusEl.style.color = 'var(--rust)'; }
       return;
     }
-    if (plan === 'multi' && platforms.length < 2) {
-      if (statusEl) { statusEl.textContent = 'Select 2 or more platforms for the Multi-Platform plan, or switch to Single Platform.'; statusEl.style.color = 'var(--rust)'; }
+    if (!notAdult) {
+      if (statusEl) { statusEl.textContent = 'Please confirm your content is not adult content. SentryVo does not protect adult content.'; statusEl.style.color = 'var(--rust)'; }
       return;
     }
 
@@ -179,7 +165,7 @@ function initRegisterForm() {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/register`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ plan, platforms, name, email, mobile, password, aliases, originalLinks, referralCode, prospectRef: getProspectRef() }),
+        body: JSON.stringify({ plan, customerType, platforms, notAdult, name, email, mobile, password, aliases, originalLinks, referralCode, prospectRef: getProspectRef() }),
       });
 
       if (!res.ok) {

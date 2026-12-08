@@ -1,10 +1,10 @@
 /**
  * SentryVo backend
  * --------------------
- * 1. Registration — captures plan (single/multi), platforms, stage-name
- *    aliases, and links to the CREATOR'S OWN original content (proof of
- *    ownership — never the infringing link), then redirects to Lemon
- *    Squeezy's hosted checkout for payment.
+ * 1. Registration — captures plan, customer type (what they protect),
+ *    where they sell, the names and product titles to monitor, and links
+ *    to the CUSTOMER'S OWN official pages (proof of ownership — never the
+ *    infringing link), then redirects to the hosted checkout.
  * 2. Lemon Squeezy webhook — activates the account once payment succeeds.
  * 3. Real login sessions — a random token stored in the `sessions` table,
  *    set as an httpOnly cookie. Not a JWT — this is intentionally
@@ -38,6 +38,7 @@ const { buildCheckoutUrl, verifyWebhookSignature } = require('./lemonsqueezy');
 const { startDailyScanCron } = require('./cron');
 const fingerprint = require('./fingerprint');
 const { searchGoogle } = require('./googleSearch');
+const { cleanCustomerType, cleanSellingPlatforms, customerTypeLabel } = require('./constants');
 
 const app = express();
 app.set('trust proxy', 1); // needed so express-rate-limit sees real visitor IPs behind Render/Railway/etc.
@@ -338,11 +339,16 @@ function cleanReferralCode(raw) {
   return /^[A-Za-z0-9_-]{1,40}$/.test(code) ? code : null;
 }
 
+// SentryVo does not serve adult content (Terms, Rule 8 of the spec). Every
+// self-service signup must tick the confirmation; the time is stored.
+const NOT_ADULT_ERROR = 'SentryVo does not protect adult content. Please confirm your content is not adult content to continue.';
+
 // ---------------- Registration (creates account + starts Lemon Squeezy checkout) ----------------
 app.post('/api/register', accountLimiter, async (req, res) => {
   try {
     const { name, email, mobile, password, plan, platforms, aliases, originalLinks } = req.body || {};
     const referralCode = cleanReferralCode(req.body?.referralCode);
+    const customerType = cleanCustomerType(req.body?.customerType);
 
     if (!name || !email || !mobile || !password || !plan) {
       return res.status(400).json({ error: 'name, email, mobile, password and plan are required' });
@@ -353,16 +359,15 @@ app.post('/api/register', accountLimiter, async (req, res) => {
     if (!['single', 'multi'].includes(plan)) {
       return res.status(400).json({ error: 'plan must be "single" or "multi"' });
     }
+    if (!customerType) {
+      return res.status(400).json({ error: 'Choose what you want to protect: courses or ebooks, photography or art, or other digital products.' });
+    }
+    if (req.body?.notAdult !== true) {
+      return res.status(400).json({ error: NOT_ADULT_ERROR });
+    }
 
-    const platformList = Array.isArray(platforms)
-      ? platforms
-      : String(platforms || '').split(',').map((p) => p.trim()).filter(Boolean);
-    if (plan === 'single' && platformList.length > 1) {
-      return res.status(400).json({ error: 'The Single Keyword/Account plan covers exactly one platform. Choose Multiple Keywords/Accounts for more.' });
-    }
-    if (!platformList.length) {
-      return res.status(400).json({ error: 'Select at least one platform' });
-    }
+    // Where they sell (Gumroad, Teachable, ...): optional, for reference.
+    const platformList = cleanSellingPlatforms(platforms);
 
     const existing = await db.getUserByEmail(email);
     if (existing) {
@@ -378,6 +383,8 @@ app.post('/api/register', accountLimiter, async (req, res) => {
       plan,
       platforms: platformList.join(','),
       checkoutRef: null,
+      customerType,
+      contentAttested: true,
     });
     // Use the row id itself as the checkout reference passed to Lemon Squeezy.
     await db.setUserCheckoutRef(userId, String(userId));
@@ -422,6 +429,9 @@ app.post('/api/register/agency', accountLimiter, async (req, res) => {
     if (!['agency_starter', 'agency_growth'].includes(tier)) {
       return res.status(400).json({ error: 'tier must be "agency_starter" or "agency_growth" (Enterprise uses the Contact Sales form instead)' });
     }
+    if (req.body?.notAdult !== true) {
+      return res.status(400).json({ error: NOT_ADULT_ERROR });
+    }
 
     const existing = await db.getUserByEmail(email);
     if (existing) {
@@ -441,6 +451,7 @@ app.post('/api/register/agency', accountLimiter, async (req, res) => {
       checkoutRef: null,
       agencyId,
       role: 'agency_owner',
+      contentAttested: true,
     });
     await db.setUserCheckoutRef(ownerId, String(ownerId));
     if (referralCode) await db.setUserReferralCode(ownerId, referralCode);
@@ -597,6 +608,8 @@ app.get('/api/dashboard/summary', requireAuth, async (req, res) => {
       status: target.status,
       role: target.role,
       platforms: (target.platforms || '').split(',').filter(Boolean),
+      customerType: target.customer_type || null,
+      customerTypeLabel: customerTypeLabel(target.customer_type),
       reportFrequencyDays: target.report_frequency_days,
       lastReportAt: target.last_report_at,
       aliases,
@@ -739,8 +752,15 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
     }
 
     const { name, email, password, platforms, aliases, originalLinks } = req.body || {};
+    const customerType = cleanCustomerType(req.body?.customerType);
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'name, email and password are required' });
+    }
+    if (!customerType) {
+      return res.status(400).json({ error: 'Choose what this creator or brand protects: courses or ebooks, photography or art, or other digital products.' });
+    }
+    if (req.body?.notAdult !== true) {
+      return res.status(400).json({ error: NOT_ADULT_ERROR });
     }
     if (String(password).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({ error: `Choose a password at least ${MIN_PASSWORD_LENGTH} characters long` });
@@ -751,7 +771,7 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
-    const platformList = Array.isArray(platforms) ? platforms : String(platforms || '').split(',').map((p) => p.trim()).filter(Boolean);
+    const platformList = cleanSellingPlatforms(platforms);
     const passwordHash = bcrypt.hashSync(password, 10);
 
     const memberId = await db.createUser({
@@ -764,6 +784,8 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
       checkoutRef: null,
       agencyId: req.user.agency_id,
       role: 'agency_member',
+      customerType,
+      contentAttested: true,
     });
 
     const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
@@ -1856,7 +1878,7 @@ app.get('/api/admin/leak-debug', async (req, res) => {
 
 // ---------------- Admin: add a client directly (e.g. a Fiverr client) ----------------
 // Usage: POST https://api.sentryvo.com/api/admin/add-client?key=YOUR_ADMIN_KEY
-// Body: { name, email, mobile, plan, platforms, aliases, originalLinks }
+// Body: { name, email, mobile, plan, customerType, platforms, aliases, originalLinks }
 //
 // Creates an account that's active IMMEDIATELY, with no Lemon Squeezy
 // checkout at all — for a client who already paid you outside SentryVo
@@ -1868,6 +1890,7 @@ app.post('/api/admin/add-client', async (req, res) => {
   if (!checkAdminKey(req, res)) return;
   try {
     const { name, email, mobile, plan, platforms, aliases, originalLinks } = req.body || {};
+    const customerType = cleanCustomerType(req.body?.customerType);
 
     if (!name || !email || !plan) {
       return res.status(400).json({ error: 'name, email and plan are required' });
@@ -1875,16 +1898,17 @@ app.post('/api/admin/add-client', async (req, res) => {
     if (!['single', 'multi'].includes(plan)) {
       return res.status(400).json({ error: 'plan must be "single" or "multi"' });
     }
+    if (!customerType) {
+      return res.status(400).json({ error: 'Choose what the client protects: course_ebook, photo_art or other_digital' });
+    }
 
     const existing = await db.getUserByEmail(email);
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
-    const platformList = Array.isArray(platforms) ? platforms : String(platforms || '').split(',').map((p) => p.trim()).filter(Boolean);
-    if (!platformList.length) {
-      return res.status(400).json({ error: 'Select at least one platform' });
-    }
+    // Where they sell (optional, for reference).
+    const platformList = cleanSellingPlatforms(platforms);
 
     // Random, unusable password — the client sets their own real one via
     // the welcome email below. Nobody (including the admin) ever knows
@@ -1902,6 +1926,7 @@ app.post('/api/admin/add-client', async (req, res) => {
       checkoutRef: null,
       source: 'fiverr',
       status: 'active', // active immediately — no checkout webhook needed
+      customerType,
     });
 
     const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());

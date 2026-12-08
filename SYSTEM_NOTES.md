@@ -1,7 +1,7 @@
 # SentryVo — how the system works right now
 
 Keep this file current whenever scanner, reporting or email behaviour changes.
-(Last updated: 2026-10-18)
+(Last updated: 2026-12-08)
 
 ## Scan schedule (server/cron.js + scanner.js)
 - Hourly check (`SCAN_CHECK_CRON`, default `7 * * * *`). A client is scanned when their interval has passed since `users.last_scan_at`: Multiple and agency plans every `SCAN_INTERVAL_HOURS_MULTI` (6) hours, Single every `SCAN_INTERVAL_HOURS_SINGLE` (24). 20-minute grace. Runs never overlap.
@@ -118,3 +118,11 @@ Follow-up/escalation notices, impersonator (fake account) search, managed top pl
 - Adult-platform wording removed from public pages (index, pricing): neutral wording ("subscription platforms", "pirate and file-sharing sites"). register.html platform lists and the blog were left unchanged on purpose.
 - Hero changed from "Leaked today. Gone tomorrow." to "Find leaks daily. Takedowns, filed for you."; FAQ now says "typically within 24 hours ... cannot guarantee removal".
 - New refund.html (14-day refund on first payment); pricing FAQ + JSON-LD + terms section 6 updated; "Refund Policy" link added in footers; sitemap.xml updated.
+
+## 2026-12-08 — Creator protection, Phase 1 (SPEC_CREATOR_PROTECTION.md)
+- **1. Customer type at signup.** `users.customer_type` = `course_ebook` | `photo_art` | `other_digital` (labels and example names in `constants.js` `CUSTOMER_TYPES`, mirrored in `script.js` `window.SENTRYVO_CUSTOMER_TYPES`). NULL = account created before this (the existing clients); they keep the original name-based scanning. `users.content_attested_at` = when the customer ticked "my content is not adult content".
+  - Required on `/api/register` (`customerType`, `notAdult: true`), `/api/agency/add-creator` (both) and `/api/admin/add-client` (`customerType`); `/api/register/agency` requires `notAdult: true`. Without them the request is refused with a clear message.
+  - register.html: "What do you want to protect?" (3 choices), "Where do you sell or publish?" (Gumroad, Teachable, Kajabi, Udemy, Payhip, Etsy, Patreon, YouTube, Own website, Other) replacing the old OnlyFans/Fansly/... lists, "Name or brand", "Names and product titles to monitor" (placeholder follows the chosen type), and the not-adult confirmation. The selling platforms are optional, stored in `users.platforms` (`cleanSellingPlatforms`, max 12), reference only. The old "Single covers exactly one platform" rule is gone. The plan choice (Single/Multiple) is unchanged until plan limits are built.
+  - admin-add-client.html and agency-dashboard.html (Add a Creator) got the "What they protect" field and the new wording; the agency form also has the not-adult confirmation; register-agency.html has it too. Dashboard Brand Profile shows "What You Protect" and "Names and Product Titles Monitored"; `/api/dashboard/summary` returns `customerType` and `customerTypeLabel`. The database column is still `aliases`.
+  - style.css: checkbox/radio chips inside `.field` (`.field label.chip`) are now laid out in one line.
+

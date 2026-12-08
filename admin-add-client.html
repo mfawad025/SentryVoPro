@@ -29,7 +29,7 @@
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
           <div class="field">
-            <label for="client-name">Client name / stage name</label>
+            <label for="client-name">Client name or brand</label>
             <input type="text" id="client-name" required>
           </div>
           <div class="field">
@@ -52,14 +52,25 @@
           </div>
         </div>
 
-        <div class="field">
-          <label for="client-platforms">Platform(s), comma separated</label>
-          <input type="text" id="client-platforms" placeholder="OnlyFans, Fansly" required>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="field">
+            <label for="client-type">What they protect</label>
+            <select id="client-type" required>
+              <option value="">Choose…</option>
+              <option value="course_ebook">Courses or ebooks</option>
+              <option value="photo_art">Photography or art</option>
+              <option value="other_digital">Other digital products (templates, presets, software)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="client-platforms">Where they sell (optional, comma separated)</label>
+            <input type="text" id="client-platforms" placeholder="Gumroad, Teachable, Own website">
+          </div>
         </div>
         <div class="field">
-          <label for="client-aliases">Stage names/aliases to monitor, comma separated</label>
-          <input type="text" id="client-aliases" placeholder="e.g. example12">
-          <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Just the username, not the link or extra words (not "astro_domina nude" or "astro_domina leaked") — the scanner adds those terms automatically. If her page is onlyfans.com/<strong>example12</strong>, type <strong>example12</strong>.</p>
+          <label for="client-aliases">Names and product titles to monitor, comma separated</label>
+          <input type="text" id="client-aliases" placeholder="e.g. Photo Editing Masterclass, YourBrand">
+          <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Product or course titles, brand names and usernames. Just the words, not links or extra words like "free download": the scanner adds those terms automatically.</p>
         </div>
         <div class="field">
           <label for="client-links">Link(s) to their own original content</label>
@@ -86,10 +97,11 @@
     const mobile = document.getElementById('client-mobile').value.trim();
     const plan = document.getElementById('client-plan').value;
     const platforms = document.getElementById('client-platforms').value.trim();
+    const customerType = document.getElementById('client-type').value;
     const aliases = document.getElementById('client-aliases').value.trim();
     const originalLinks = document.getElementById('client-links').value.trim();
 
-    if (!adminKey || !name || !email || !platforms) return;
+    if (!adminKey || !name || !email || !customerType) return;
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Adding…';
@@ -99,7 +111,7 @@
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/admin/add-client?key=${encodeURIComponent(adminKey)}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, email, mobile, plan, platforms, aliases, originalLinks }),
+        body: JSON.stringify({ name, email, mobile, plan, customerType, platforms, aliases, originalLinks }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not add client');

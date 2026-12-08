@@ -191,6 +191,12 @@ async function initSchema() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS ls_subscription_status TEXT;
     -- Sales partner (Lemon Squeezy affiliate) code the client signed up with.
     ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;
+    -- What the customer protects (constants.js CUSTOMER_TYPES); NULL for
+    -- accounts created before customer types existed.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS customer_type TEXT;
+    -- When the customer confirmed at signup that their content is not
+    -- adult content (SentryVo does not serve adult content).
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS content_attested_at TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_ends_at TIMESTAMPTZ;
 
     -- Public URLs of a client's own photos, searched with Google Lens to
@@ -338,7 +344,7 @@ async function countAgencyMembers(agencyId) {
 }
 
 // ---------- Users ----------
-async function createUser({ name, email, mobile, passwordHash, plan, platforms, checkoutRef, agencyId = null, role = 'individual', source = 'direct', status = null }) {
+async function createUser({ name, email, mobile, passwordHash, plan, platforms, checkoutRef, agencyId = null, role = 'individual', source = 'direct', status = null, customerType = null, contentAttested = false }) {
   const reportFrequencyDays = plan === 'multi' || source === 'fiverr' ? 1 : 3;
   // Explicit status wins if given (used for admin-added Fiverr clients, who
   // are active immediately with no Lemon Squeezy checkout at all) —
@@ -347,10 +353,10 @@ async function createUser({ name, email, mobile, passwordHash, plan, platforms, 
   // pending_payment until their checkout webhook fires.
   const resolvedStatus = status || (role === 'agency_member' ? 'active' : 'pending_payment');
   const result = await pool.query(
-    `INSERT INTO users (name, email, mobile, password_hash, plan, platforms, checkout_ref, report_frequency_days, status, agency_id, role, source)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    `INSERT INTO users (name, email, mobile, password_hash, plan, platforms, checkout_ref, report_frequency_days, status, agency_id, role, source, customer_type, content_attested_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CASE WHEN $14::boolean THEN NOW() END)
      RETURNING id`,
-    [name, email, mobile, passwordHash, plan, platforms, checkoutRef, reportFrequencyDays, resolvedStatus, agencyId, role, source]
+    [name, email, mobile, passwordHash, plan, platforms, checkoutRef, reportFrequencyDays, resolvedStatus, agencyId, role, source, customerType, contentAttested]
   );
   return result.rows[0].id;
 }

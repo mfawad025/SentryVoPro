@@ -75,7 +75,7 @@
       <form id="add-creator-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
           <div class="field">
-            <label for="creator-name">Name / stage name</label>
+            <label for="creator-name">Creator or brand name</label>
             <input type="text" id="creator-name" required>
           </div>
           <div class="field">
@@ -87,18 +87,33 @@
             <input type="password" id="creator-password" required>
           </div>
           <div class="field">
-            <label for="creator-platforms">Platforms (comma separated)</label>
-            <input type="text" id="creator-platforms" placeholder="OnlyFans, Chaturbate">
+            <label for="creator-type">What they protect</label>
+            <select id="creator-type" required>
+              <option value="">Choose…</option>
+              <option value="course_ebook">Courses or ebooks</option>
+              <option value="photo_art">Photography or art</option>
+              <option value="other_digital">Other digital products (templates, presets, software)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="creator-platforms">Where they sell (optional, comma separated)</label>
+            <input type="text" id="creator-platforms" placeholder="Gumroad, Teachable, Own website">
           </div>
         </div>
         <div class="field">
-          <label for="creator-aliases">Stage names/aliases to monitor</label>
-          <input type="text" id="creator-aliases" placeholder="e.g. example12">
-          <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Just the username, not the link. If her page is onlyfans.com/<strong>example12</strong>, type <strong>example12</strong>. Add more than one if she goes by different names on different sites.</p>
+          <label for="creator-aliases">Names and product titles to monitor</label>
+          <input type="text" id="creator-aliases" placeholder="e.g. Photo Editing Masterclass, YourBrand">
+          <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Separate with commas: product or course titles, brand names and usernames. Just the words, not links.</p>
         </div>
         <div class="field">
           <label for="creator-links">Link(s) to their own original content</label>
           <textarea id="creator-links" placeholder="One per line — proof of ownership, not infringing links" rows="2"></textarea>
+        </div>
+<div class="field">
+          <label class="chip" style="cursor:pointer; display:flex; align-items:flex-start; gap:8px; text-transform:none; letter-spacing:0; font-size:.85rem; line-height:1.4;">
+            <input type="checkbox" id="creator-not-adult" style="margin-top:3px;" required>
+            <span>I confirm this content is not adult content. SentryVo does not protect adult content.</span>
+          </label>
         </div>
         <button type="submit" class="btn btn-primary" id="add-creator-submit">Add to Roster</button>
         <p class="confirm-note" id="add-creator-status" style="min-height:1.2em; font-size:.82rem; margin-top:10px;"></p>
@@ -195,10 +210,12 @@
     const email = document.getElementById('creator-email').value.trim();
     const password = document.getElementById('creator-password').value;
     const platforms = document.getElementById('creator-platforms').value.trim();
+    const customerType = document.getElementById('creator-type').value;
+    const notAdult = document.getElementById('creator-not-adult').checked;
     const aliases = document.getElementById('creator-aliases').value.trim();
     const originalLinks = document.getElementById('creator-links').value.trim();
 
-    if (!name || !email || !password) return;
+    if (!name || !email || !password || !customerType || !notAdult) return;
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Adding…';
@@ -209,7 +226,7 @@
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name, email, password, platforms, aliases, originalLinks }),
+        body: JSON.stringify({ name, email, password, customerType, notAdult, platforms, aliases, originalLinks }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not add creator');

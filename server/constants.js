@@ -247,7 +247,43 @@ function leakActionUrl(id, action) {
   return `${base}/api/leak-action?id=${id}&a=${action}&t=${leakActionToken(id, action)}`;
 }
 
+// ---- Customer types (what the customer protects) ----
+// Chosen at signup and stored in users.customer_type. Decides the example
+// text shown to the customer and (product scanning) which search phrases
+// are used. Accounts created before this existed have no type (NULL) and
+// keep the original name-based scanning until they are ended.
+const CUSTOMER_TYPES = {
+  course_ebook: { label: 'Courses or ebooks', namesExample: 'Photo Editing Masterclass, YourBrand, yourusername' },
+  photo_art: { label: 'Photography or art', namesExample: 'YourStudio, yourusername, Series Title' },
+  other_digital: { label: 'Other digital products (templates, presets, software)', namesExample: 'Lightroom Preset Pack, YourBrand, yourusername' },
+};
+
+function cleanCustomerType(value) {
+  const key = String(value || '').trim();
+  return Object.prototype.hasOwnProperty.call(CUSTOMER_TYPES, key) ? key : null;
+}
+
+function customerTypeLabel(value) {
+  return CUSTOMER_TYPES[value]?.label || 'Not set';
+}
+
+// Where the customer sells (stored in users.platforms, for reference only).
+const SELLING_PLATFORMS = ['Gumroad', 'Teachable', 'Kajabi', 'Udemy', 'Payhip', 'Etsy', 'Patreon', 'YouTube', 'Own website'];
+
+// Up to 12 short platform names from the signup form (known ones or "Other").
+function cleanSellingPlatforms(list) {
+  const items = (Array.isArray(list) ? list : String(list || '').split(','))
+    .map((p) => String(p || '').replace(/<[^>]*>/g, '').replace(/[^\p{L}\p{N} .&'+-]/gu, '').trim().slice(0, 40))
+    .filter(Boolean);
+  return [...new Set(items)].slice(0, 12);
+}
+
 module.exports = {
+  CUSTOMER_TYPES,
+  cleanCustomerType,
+  customerTypeLabel,
+  SELLING_PLATFORMS,
+  cleanSellingPlatforms,
   REPORT_TIMEZONE,
   REPORT_HOUR,
   localTime,

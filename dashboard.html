@@ -157,15 +157,16 @@
     <!-- ===================== BRAND PROFILE ===================== -->
     <div class="tab-panel hidden" data-panel="profile">
       <div class="dash-panel">
-        <div class="dash-panel-head"><h3 style="margin:0;">Platforms</h3></div>
-        <p style="margin:0; font-size:.9rem;" id="profile-platforms-text">Loading…</p>
+        <div class="dash-panel-head"><h3 style="margin:0;">What You Protect</h3></div>
+        <p style="margin:0 0 6px; font-size:.9rem;" id="profile-type-text">Loading…</p>
+        <p style="margin:0; font-size:.85rem; color:var(--text-low);">Where you sell: <span id="profile-platforms-text">Loading…</span></p>
       </div>
 
       <div class="dash-panel">
-        <div class="dash-panel-head"><h3 style="margin:0;">Stage Names / Aliases Monitored</h3></div>
+        <div class="dash-panel-head"><h3 style="margin:0;">Names and Product Titles Monitored</h3></div>
         <ul id="profile-aliases-list" style="margin:0 0 16px; padding-left:20px; font-size:.9rem;"><li style="color:var(--text-low); list-style:none; padding-left:-20px;">Loading…</li></ul>
         <form id="add-alias-form" style="display:flex; gap:10px;">
-          <input type="text" id="new-alias" placeholder="Add another stage name/alias" style="flex:1;" required>
+          <input type="text" id="new-alias" placeholder="Add another name or product title" style="flex:1;" required>
           <button type="submit" class="btn btn-primary">Add</button>
         </form>
         <p class="confirm-note" id="add-alias-status" style="min-height:1.2em; font-size:.82rem; margin-top:8px;"></p>
@@ -341,6 +342,7 @@
   }
 
   function renderProfile(data) {
+    document.getElementById('profile-type-text').textContent = data.customerTypeLabel || 'Not set';
     document.getElementById('profile-platforms-text').textContent = data.platforms.join(', ') || 'None set';
 
     const aliasesList = document.getElementById('profile-aliases-list');

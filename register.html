@@ -59,49 +59,38 @@
               </select>
             </div>
 
-            <div class="field" id="single-platform-field">
-              <label for="platform-single">Which platform are you on?</label>
-              <select id="platform-single">
-                <option>OnlyFans</option>
-                <option>Fansly</option>
-                <option>Chaturbate</option>
-                <option>ManyVids</option>
-                <option>Fancentro</option>
-                <option>PornHub</option>
-                <option value="Other">Other (not listed)</option>
-              </select>
-            </div>
-
-            <div class="field hidden" id="single-other-field">
-              <label for="single-other-name">Platform name</label>
-              <input type="text" id="single-other-name" placeholder="e.g. FanCentro, JustForFans, LoyalFans">
-              <label for="single-other-link" style="margin-top:14px;">Link to your profile there</label>
-              <input type="url" id="single-other-link" placeholder="https://...">
-            </div>
-
-            <div class="field hidden" id="multi-platform-field">
-              <label>Which platforms are you on? (select all that apply)</label>
+            <div class="field" id="customer-type-field">
+              <label>What do you want to protect?</label>
               <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;">
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="OnlyFans" class="platform-checkbox" style="margin-right:6px;">OnlyFans</label>
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Fansly" class="platform-checkbox" style="margin-right:6px;">Fansly</label>
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Chaturbate" class="platform-checkbox" style="margin-right:6px;">Chaturbate</label>
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="ManyVids" class="platform-checkbox" style="margin-right:6px;">ManyVids</label>
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Fancentro" class="platform-checkbox" style="margin-right:6px;">Fancentro</label>
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="PornHub" class="platform-checkbox" style="margin-right:6px;">PornHub</label>
-                <label class="chip" style="cursor:pointer;"><input type="checkbox" id="multi-other-checkbox" style="margin-right:6px;">Other</label>
+                <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="course_ebook" style="margin-right:6px;" required>Courses or ebooks</label>
+                <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="photo_art" style="margin-right:6px;">Photography or art</label>
+                <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="other_digital" style="margin-right:6px;">Other digital products (templates, presets, software)</label>
               </div>
-              <p class="confirm-note" style="font-size:.78rem; margin-top:8px;">Multiple Keywords/Accounts pricing applies once you select 2 or more.</p>
             </div>
 
-            <div class="field hidden" id="multi-other-field">
-              <label for="multi-other-name">Other platform name</label>
-              <input type="text" id="multi-other-name" placeholder="e.g. FanCentro, JustForFans, LoyalFans">
-              <label for="multi-other-link" style="margin-top:14px;">Link to your profile there</label>
-              <input type="url" id="multi-other-link" placeholder="https://...">
+            <div class="field" id="selling-platforms-field">
+              <label>Where do you sell or publish? <span style="text-transform:none; letter-spacing:0;">(select all that apply)</span></label>
+              <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;">
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Gumroad" class="sell-platform" style="margin-right:6px;">Gumroad</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Teachable" class="sell-platform" style="margin-right:6px;">Teachable</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Kajabi" class="sell-platform" style="margin-right:6px;">Kajabi</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Udemy" class="sell-platform" style="margin-right:6px;">Udemy</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Payhip" class="sell-platform" style="margin-right:6px;">Payhip</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Etsy" class="sell-platform" style="margin-right:6px;">Etsy</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Patreon" class="sell-platform" style="margin-right:6px;">Patreon</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="YouTube" class="sell-platform" style="margin-right:6px;">YouTube</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Own website" class="sell-platform" style="margin-right:6px;">Own website</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" id="sell-other-checkbox" style="margin-right:6px;">Other</label>
+              </div>
+            </div>
+
+            <div class="field hidden" id="sell-other-field">
+              <label for="sell-other-name">Other platform name</label>
+              <input type="text" id="sell-other-name" maxlength="40" placeholder="e.g. Thinkific, Podia, Shopify">
             </div>
 
             <div class="field">
-              <label for="full-name">Full name / stage name</label>
+              <label for="full-name">Name or brand</label>
               <input type="text" id="full-name" required autocomplete="name">
             </div>
             <div class="field">
@@ -117,9 +106,9 @@
               <input type="password" id="password" required autocomplete="new-password">
             </div>
             <div class="field">
-              <label for="aliases">Stage names / aliases to monitor</label>
-              <input type="text" id="aliases" placeholder="e.g. example12, example_12">
-              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Just the username, not the link. If your page is onlyfans.com/<strong>example12</strong>, type <strong>example12</strong>. Add more than one if you go by different names on different sites, or spell your name a couple of ways.</p>
+              <label for="aliases">Names and product titles to monitor</label>
+              <input type="text" id="aliases" placeholder="e.g. Photo Editing Masterclass, YourBrand, yourusername">
+              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Separate with commas. Add your product or course titles, your brand name and the usernames you publish under. Just the words, not links or extra words like "free" or "download": we add those search terms ourselves.</p>
             </div>
             <div class="field">
               <label for="original-links">Link(s) to your own original content</label>
@@ -130,6 +119,13 @@
             <div class="field">
               <label for="referral-code">Referral code <span style="text-transform:none; letter-spacing:0;">(optional)</span></label>
               <input type="text" id="referral-code" data-referral-field maxlength="40" autocomplete="off" placeholder="Leave empty if nobody referred you">
+            </div>
+
+            <div class="field">
+              <label class="chip" style="cursor:pointer; display:flex; align-items:flex-start; gap:8px; text-transform:none; letter-spacing:0; font-size:.85rem; line-height:1.4;">
+                <input type="checkbox" id="not-adult" style="margin-top:3px;" required>
+                <span>I confirm the content I want protected is not adult content. SentryVo does not protect adult content.</span>
+              </label>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block" id="checkout-submit">Continue to Checkout</button>
@@ -175,40 +171,26 @@
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     const planSelect = document.getElementById('plan-select');
-    const singleField = document.getElementById('single-platform-field');
-    const multiField = document.getElementById('multi-platform-field');
-    const platformSingle = document.getElementById('platform-single');
-    const singleOtherField = document.getElementById('single-other-field');
-    const multiOtherCheckbox = document.getElementById('multi-other-checkbox');
-    const multiOtherField = document.getElementById('multi-other-field');
+    const otherCheckbox = document.getElementById('sell-other-checkbox');
+    const otherField = document.getElementById('sell-other-field');
+    const aliasesInput = document.getElementById('aliases');
 
-    if (!planSelect || !singleField || !multiField) {
-      console.error('SentryVo: plan/platform fields not found — check element IDs match script.js');
-      return;
-    }
-
-    function togglePlatformFields() {
-      const isMulti = planSelect.value === 'multi';
-      singleField.classList.toggle('hidden', isMulti);
-      multiField.classList.toggle('hidden', !isMulti);
-      if (isMulti) singleOtherField.classList.add('hidden');
-      else multiOtherField.classList.add('hidden');
-    }
-    planSelect.addEventListener('change', togglePlatformFields);
-
-    platformSingle?.addEventListener('change', function () {
-      singleOtherField.classList.toggle('hidden', platformSingle.value !== 'Other');
+    otherCheckbox?.addEventListener('change', function () {
+      otherField.classList.toggle('hidden', !otherCheckbox.checked);
     });
 
-    multiOtherCheckbox?.addEventListener('change', function () {
-      multiOtherField.classList.toggle('hidden', !multiOtherCheckbox.checked);
+    // Example names follow what the customer protects.
+    document.querySelectorAll('input[name="customer-type"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        const example = (window.SENTRYVO_CUSTOMER_TYPES || {})[radio.value]?.namesExample;
+        if (example && aliasesInput) aliasesInput.placeholder = 'e.g. ' + example;
+      });
     });
 
     // Pre-select plan from ?plan= query param coming from pricing links
     const params = new URLSearchParams(window.location.search);
     const plan = params.get('plan');
-    if (plan === 'single' || plan === 'multi') planSelect.value = plan;
-    togglePlatformFields();
+    if (planSelect && (plan === 'single' || plan === 'multi')) planSelect.value = plan;
   });
 </script>
 </body>

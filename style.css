@@ -363,6 +363,8 @@ section{ padding:84px 0; }
   color:var(--ink); padding:12px 14px; font-family:var(--font-body); font-size:1rem; border-radius:10px;
 }
 .field textarea{ resize:vertical; min-height:80px; }
+.field label.chip{ display:inline-flex; align-items:center; gap:8px; margin:0; font-family:var(--font-body); font-size:.85rem; text-transform:none; letter-spacing:0; color:var(--text-hi); padding:8px 14px; }
+.field label.chip input[type="checkbox"], .field label.chip input[type="radio"]{ width:auto; margin:0; padding:0; flex:none; accent-color:var(--rust); }
 .field input:focus, .field select:focus, .field textarea:focus{ outline:2px solid var(--rust); border-color:var(--rust); }
 .field select{ cursor:pointer; }
 .confirm-note{ font-size:.85rem; color:var(--text-low); }

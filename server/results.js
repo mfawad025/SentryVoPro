@@ -4,7 +4,8 @@
  * requests, removed, still online — and what happens next. No promises:
  * each host decides whether to act.
  *
- * Sent every RESULTS_EMAIL_DAYS (30) days per active customer, at the first
+ * Sent every 30 days (Starter and older plans) or 7 days (Pro, Studio) per
+ * active customer (plans.js resultsDays), at the first
  * hourly check from REPORT_HOUR local time; the first one 30 days after the
  * account was created. Agency owners are not monitored themselves and get
  * none (their creators each get their own).
@@ -12,6 +13,7 @@
 const nodemailer = require('nodemailer');
 const db = require('./db');
 const { localTime, REPORT_HOUR } = require('./constants');
+const { planFor } = require('./plans');
 
 const RESULTS_EMAIL_DAYS = Math.max(1, Number(process.env.RESULTS_EMAIL_DAYS || 30));
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,15 +22,21 @@ function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Monthly, or weekly on Pro and Studio (plans.js resultsDays). The
+// RESULTS_EMAIL_DAYS env var, if set, overrides every plan.
+function resultsEveryDays(user) {
+  return process.env.RESULTS_EMAIL_DAYS ? RESULTS_EMAIL_DAYS : planFor(user).resultsDays;
+}
+
 function isResultsEmailDue(user, now = Date.now()) {
   if (user.status !== 'active' || user.role === 'agency_owner') return false;
   const last = user.last_results_email_at || user.created_at;
-  if (!last || now - new Date(last).getTime() < RESULTS_EMAIL_DAYS * DAY_MS) return false;
+  if (!last || now - new Date(last).getTime() < resultsEveryDays(user) * DAY_MS) return false;
   return localTime(new Date(now)).hour >= REPORT_HOUR;
 }
 
 function periodStart(user) {
-  return new Date(user.last_results_email_at || user.created_at || Date.now() - RESULTS_EMAIL_DAYS * DAY_MS).toISOString();
+  return new Date(user.last_results_email_at || user.created_at || Date.now() - resultsEveryDays(user) * DAY_MS).toISOString();
 }
 
 function buildResultsEmail(user, stats, since) {

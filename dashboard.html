@@ -91,6 +91,11 @@
           <span class="delta" id="stat-found">—</span>
         </div>
       </div>
+      <div class="dash-panel hidden" id="usage-panel">
+        <div class="dash-panel-head"><h3 style="margin:0;">Your Plan: <span id="usage-plan">—</span></h3><a href="pricing.html" style="font-size:.82rem; color:var(--rust);" id="usage-upgrade-link">Compare plans</a></div>
+        <div id="usage-rows" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; font-size:.88rem;"></div>
+        <p id="usage-prompt" class="hidden" style="margin:14px 0 0; padding:12px 14px; border-radius:10px; background:var(--rust-soft); font-size:.88rem;"></p>
+      </div>
       <p style="margin:-6px 0 18px; font-size:.82rem; color:var(--text-low);">Reports: <span id="stat-cadence">—</span> · <span id="stat-last-report">—</span>. A link counts as removed only when the page is confirmed gone; each host decides whether to act on a notice.</p>
 
       <div class="dash-panel">
@@ -178,8 +183,9 @@
       <div class="dash-panel">
         <div class="dash-panel-head"><h3 style="margin:0;">Names and Product Titles Monitored</h3></div>
         <ul id="profile-aliases-list" style="margin:0 0 16px; padding-left:20px; font-size:.9rem;"><li style="color:var(--text-low); list-style:none; padding-left:-20px;">Loading…</li></ul>
-        <form id="add-alias-form" style="display:flex; gap:10px;">
-          <input type="text" id="new-alias" placeholder="Add another name or product title" style="flex:1;" required>
+        <form id="add-alias-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+          <select id="new-alias-kind" style="flex:0 0 170px;"><option value="product">Product title</option><option value="name">Name or username</option></select>
+          <input type="text" id="new-alias" placeholder="Add a product title, name or username" style="flex:1;" required>
           <button type="submit" class="btn btn-primary">Add</button>
         </form>
         <p class="confirm-note" id="add-alias-status" style="min-height:1.2em; font-size:.82rem; margin-top:8px;"></p>
@@ -268,7 +274,8 @@
       document.getElementById('dash-case-label').textContent = `Case: ${data.name}`;
       document.getElementById('sidebar-user').innerHTML =
         `Logged in as<br><strong style="color:var(--text-hi);">${escapeHtml(data.email)}</strong><br>` +
-        `${data.plan === 'multi' ? 'Multiple Keywords/Accounts' : 'Single Keyword/Account'} plan`;
+        `${escapeHtml(data.planLabel || data.plan)} plan`;
+      renderUsage(data.usage);
 
       // The four honest counts (db.getLeakSummary).
       const s = data.summary || {};
@@ -394,13 +401,35 @@
     return '';
   }
 
+  // Plan usage (plans.js limits) and an upgrade prompt at a limit.
+  function renderUsage(u) {
+    const panel = document.getElementById('usage-panel');
+    if (!u) { panel.classList.add('hidden'); return; }
+    panel.classList.remove('hidden');
+    document.getElementById('usage-plan').textContent = u.planLabel;
+    const item = (label, x) => `<div style="padding:10px 12px; border:1px solid var(--line); border-radius:10px;"><div style="color:var(--text-low); font-size:.75rem; text-transform:uppercase; letter-spacing:.05em;">${label}</div><strong${x.atLimit ? ' style="color:var(--rust);"' : ''}>${x.used}${x.limit === null ? '' : ` / ${x.limit}`}</strong></div>`;
+    const every = u.scanHours >= 24 ? 'Daily' : `Every ${u.scanHours} hours`;
+    document.getElementById('usage-rows').innerHTML =
+      item('Product titles', u.products) + item('Names and usernames', u.names) + item('Photo fingerprints', u.fingerprints) +
+      `<div style="padding:10px 12px; border:1px solid var(--line); border-radius:10px;"><div style="color:var(--text-low); font-size:.75rem; text-transform:uppercase; letter-spacing:.05em;">Scans</div><strong>${every}</strong></div>`;
+    const full = [u.products.atLimit && 'product titles', u.names.atLimit && 'names and usernames', u.fingerprints.atLimit && 'photo fingerprints'].filter(Boolean);
+    const prompt = document.getElementById('usage-prompt');
+    if (full.length) {
+      prompt.innerHTML = `You've reached your plan's limit for ${escapeHtml(full.join(' and '))}.${u.upgradeLabel ? ` <a href="pricing.html" style="color:var(--rust); font-weight:600;">Upgrade to ${escapeHtml(u.upgradeLabel)}</a> to add more.` : ''}`;
+      prompt.classList.remove('hidden');
+    } else {
+      prompt.classList.add('hidden');
+    }
+  }
+
   function renderProfile(data) {
     document.getElementById('profile-type-text').textContent = data.customerTypeLabel || 'Not set';
     document.getElementById('profile-platforms-text').textContent = data.platforms.join(', ') || 'None set';
 
     const aliasesList = document.getElementById('profile-aliases-list');
-    aliasesList.innerHTML = data.aliases?.length
-      ? data.aliases.map((a) => `<li>${escapeHtml(a)}</li>`).join('')
+    const terms = data.terms || (data.aliases || []).map((a) => ({ alias: a, kind: 'name' }));
+    aliasesList.innerHTML = terms.length
+      ? terms.map((t) => `<li>${escapeHtml(t.alias)} <span style="font-size:.75rem; color:var(--text-low);">${t.kind === 'product' ? 'product title' : 'name / username'}</span></li>`).join('')
       : '<li style="color:var(--text-low); list-style:none; margin-left:-20px;">None yet</li>';
 
     const linksList = document.getElementById('profile-links-list');
@@ -410,7 +439,7 @@
   }
 
   function renderBilling(data) {
-    const planLabel = data.plan === 'multi' ? 'Multiple Keywords/Accounts' : data.plan === 'single' ? 'Single Keyword/Account' : data.plan.replace('agency_', 'Agency ').replace(/^\w/, (c) => c.toUpperCase());
+    const planLabel = data.planLabel || data.plan;
     document.getElementById('billing-plan-text').innerHTML =
       `<strong>${escapeHtml(planLabel)}</strong><br>Status: ${escapeHtml(data.status)}<br>Report schedule: ${data.reportFrequencyDays === 1 ? 'Daily' : `Every ${data.reportFrequencyDays} days`}`;
 
@@ -431,7 +460,7 @@
     try {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/dashboard/add-alias`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'include',
-        body: JSON.stringify({ alias }),
+        body: JSON.stringify({ alias, kind: document.getElementById('new-alias-kind').value }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not add alias');

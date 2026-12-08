@@ -101,8 +101,12 @@
           </div>
         </div>
         <div class="field">
-          <label for="creator-aliases">Names and product titles to monitor</label>
-          <input type="text" id="creator-aliases" placeholder="e.g. Photo Editing Masterclass, YourBrand">
+          <label for="creator-products">Product or course titles to monitor</label>
+          <input type="text" id="creator-products" placeholder="e.g. Photo Editing Masterclass">
+        </div>
+        <div class="field">
+          <label for="creator-aliases">Name, brand and usernames to monitor</label>
+          <input type="text" id="creator-aliases" placeholder="e.g. YourBrand, yourusername">
           <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Separate with commas: product or course titles, brand names and usernames. Just the words, not links.</p>
         </div>
         <div class="field">
@@ -213,6 +217,7 @@
     const customerType = document.getElementById('creator-type').value;
     const notAdult = document.getElementById('creator-not-adult').checked;
     const aliases = document.getElementById('creator-aliases').value.trim();
+    const products = document.getElementById('creator-products').value.trim();
     const originalLinks = document.getElementById('creator-links').value.trim();
 
     if (!name || !email || !password || !customerType || !notAdult) return;
@@ -226,7 +231,7 @@
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name, email, password, customerType, notAdult, platforms, aliases, originalLinks }),
+        body: JSON.stringify({ name, email, password, customerType, notAdult, platforms, products, aliases, originalLinks }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not add creator');

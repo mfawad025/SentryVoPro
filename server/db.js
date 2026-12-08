@@ -218,6 +218,9 @@ async function initSchema() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS content_attested_at TIMESTAMPTZ;
     -- When the last results email (monthly summary, see results.js) went out.
     ALTER TABLE users ADD COLUMN IF NOT EXISTS last_results_email_at TIMESTAMPTZ;
+    -- What a monitored term is, for plan limits (plans.js): 'product' (a
+    -- product or course title) or 'name' (name, brand name, username).
+    ALTER TABLE aliases ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'name';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_ends_at TIMESTAMPTZ;
 
     -- Public URLs of a client's own photos, searched with Google Lens to
@@ -376,7 +379,8 @@ async function countAgencyMembers(agencyId) {
 
 // ---------- Users ----------
 async function createUser({ name, email, mobile, passwordHash, plan, platforms, checkoutRef, agencyId = null, role = 'individual', source = 'direct', status = null, customerType = null, contentAttested = false }) {
-  const reportFrequencyDays = plan === 'multi' || source === 'fiverr' ? 1 : 3;
+  // Report cadence comes from the plan (plans.js); admin-added (Fiverr) clients get daily reports.
+  const reportFrequencyDays = source === 'fiverr' ? 1 : require('./plans').planFor(plan).reportDays;
   // Explicit status wins if given (used for admin-added Fiverr clients, who
   // are active immediately with no Lemon Squeezy checkout at all) —
   // otherwise falls back to the existing rule: agency members are active
@@ -626,11 +630,26 @@ async function listSiteContactEmails() {
 }
 
 // ---------- Aliases ----------
-async function addAliases(userId, aliasList) {
+async function addAliases(userId, aliasList, kind = 'name') {
   const clean = aliasList.filter(Boolean);
   for (const alias of clean) {
-    await pool.query(`INSERT INTO aliases (user_id, alias) VALUES ($1, $2)`, [userId, alias.trim()]);
+    await pool.query(`INSERT INTO aliases (user_id, alias, kind) VALUES ($1, $2, $3)`, [userId, alias.trim(), kind === 'product' ? 'product' : 'name']);
   }
+}
+
+// [{ alias, kind }] for showing the list and counting against plan limits.
+async function getAliasesWithKind(userId) {
+  const result = await pool.query(`SELECT alias, kind FROM aliases WHERE user_id = $1 ORDER BY id`, [userId]);
+  return result.rows;
+}
+
+async function countAliasesByKind(userId) {
+  const result = await pool.query(
+    `SELECT SUM(CASE WHEN kind = 'product' THEN 1 ELSE 0 END)::int AS products, SUM(CASE WHEN kind = 'product' THEN 0 ELSE 1 END)::int AS names
+     FROM aliases WHERE user_id = $1`,
+    [userId]
+  );
+  return { products: result.rows[0].products || 0, names: result.rows[0].names || 0 };
 }
 
 async function getAliasesForUser(userId) {
@@ -679,9 +698,10 @@ async function addOriginalLinks(userId, urlList) {
 // ---------- Content fingerprints ----------
 const MAX_FINGERPRINTS_PER_USER = 300;
 
-async function addFingerprint(userId, hash) {
+// `limit`: the plan's photo-fingerprint limit (plans.js); defaults to 300.
+async function addFingerprint(userId, hash, limit = MAX_FINGERPRINTS_PER_USER) {
   const count = await countFingerprints(userId);
-  if (count >= MAX_FINGERPRINTS_PER_USER) return 'limit';
+  if (limit !== null && count >= limit) return 'limit';
   const result = await pool.query(
     `INSERT INTO content_fingerprints (user_id, hash) VALUES ($1, $2)
      ON CONFLICT (user_id, hash) DO NOTHING RETURNING id`,
@@ -1251,6 +1271,8 @@ module.exports = {
   getLeakById,
   approveLeak,
   getReferredUsers,
+  getAliasesWithKind,
+  countAliasesByKind,
   getResultsStats,
   markResultsEmailSent,
   addProspect,

@@ -257,15 +257,15 @@ function leakActionUrl(id, action) {
 // for Google Images.
 const CUSTOMER_TYPES = {
   course_ebook: {
-    label: 'Courses or ebooks', namesExample: 'Photo Editing Masterclass, YourBrand, yourusername',
+    label: 'Courses or ebooks', productsExample: 'Photo Editing Masterclass, Lightroom Basics Ebook', namesExample: 'YourBrand, yourusername',
     searchTerms: ['free download', 'pdf', 'telegram', 'torrent'], imageTerms: ['free download'],
   },
   photo_art: {
-    label: 'Photography or art', namesExample: 'YourStudio, yourusername, Series Title',
+    label: 'Photography or art', productsExample: 'Northern Lights Series, Wedding Preset Pack', namesExample: 'YourStudio, yourusername',
     searchTerms: ['free download', 'telegram', 'torrent', 'wallpaper'], imageTerms: ['free download', 'wallpaper'],
   },
   other_digital: {
-    label: 'Other digital products (templates, presets, software)', namesExample: 'Lightroom Preset Pack, YourBrand, yourusername',
+    label: 'Other digital products (templates, presets, software)', productsExample: 'Lightroom Preset Pack, Notion Planner Template', namesExample: 'YourBrand, yourusername',
     searchTerms: ['free download', 'telegram', 'torrent', 'crack'], imageTerms: ['free download'],
   },
 };

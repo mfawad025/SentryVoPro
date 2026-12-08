@@ -26,6 +26,7 @@ const fingerprint = require('./fingerprint');
 const { sendDailyReportEmail } = require('./emailReport');
 const { lookupHostingAndAbuseContacts, findSiteContactEmail, extractMediaLinksFromPage } = require('./hostLookup');
 const escalation = require('./escalation');
+const { planFor } = require('./plans');
 const { GOOGLE_REMOVAL_TOOL_URL, isMajorPlatform, getOwnDomainFamilies, matchesAlias, isUnverifiedProfilePage, CUSTOMER_TYPES, googleDelistUrl } = require('./constants');
 
 // Google does not offer a public API for third parties to submit copyright
@@ -188,19 +189,17 @@ const MAX_PAGE_CHECKS_PER_SCAN = 40;
 
 // ---------- Scan schedule ----------
 // The cron checks every hour; each client is scanned when their plan's
-// interval has passed. Multiple Keywords/Accounts and agency plans scan
-// every SCAN_INTERVAL_HOURS_MULTI hours, Single every
-// SCAN_INTERVAL_HOURS_SINGLE. Every scan costs Serper credits, so raise
-// these if credits run short.
-const hoursFromEnv = (name, fallback) => Math.max(1, Number(process.env[name]) || fallback);
-const SCAN_INTERVAL_HOURS_MULTI = hoursFromEnv('SCAN_INTERVAL_HOURS_MULTI', 6);
-const SCAN_INTERVAL_HOURS_SINGLE = hoursFromEnv('SCAN_INTERVAL_HOURS_SINGLE', 24);
+// interval has passed (plans.js scanHours: Starter and Single every 24
+// hours, Pro, Studio, Multiple and agency plans every 6). Every scan costs
+// Serper credits; SCAN_INTERVAL_HOURS_MULTI / _SINGLE still override the
+// old plans.
 // A scan that starts a few minutes early is still due, so a client on a
 // 6-hour plan isn't pushed to 7 hours by small timing differences.
 const SCAN_DUE_GRACE_MS = 20 * 60 * 1000;
 
 function scanIntervalHours(user) {
-  return user.plan === 'single' ? SCAN_INTERVAL_HOURS_SINGLE : SCAN_INTERVAL_HOURS_MULTI;
+  // From the plan (plans.js); the SCAN_INTERVAL_HOURS_* env vars still apply to Single/Multiple.
+  return planFor(user).scanHours;
 }
 
 function isScanDue(user, now = Date.now()) {
@@ -243,7 +242,9 @@ async function pickLensImages(user, originalLinks) {
 async function runReverseImageSearch(user, aliases, originalLinks, fingerprints) {
   const out = { queries: 0, failed: 0, matches: 0, reasons: [] };
   if (!LENS_IMAGES_PER_DAY) return out;
-  if (user.last_lens_at && Date.now() - new Date(user.last_lens_at).getTime() < LENS_INTERVAL_MS) return out;
+  // Daily, or weekly on Starter (plans.js lensDays); 4 hours' grace so it doesn't drift.
+  const lensInterval = Math.max(LENS_INTERVAL_MS, planFor(user).lensDays * 24 * 60 * 60 * 1000 - 4 * 60 * 60 * 1000);
+  if (user.last_lens_at && Date.now() - new Date(user.last_lens_at).getTime() < lensInterval) return out;
 
   const images = await pickLensImages(user, originalLinks);
   if (!images.length) return out;

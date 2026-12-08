@@ -39,6 +39,7 @@ const { startDailyScanCron } = require('./cron');
 const fingerprint = require('./fingerprint');
 const { searchGoogle } = require('./googleSearch');
 const { cleanCustomerType, cleanSellingPlatforms, customerTypeLabel, cleanOfficialLinks } = require('./constants');
+const plans = require('./plans');
 
 const app = express();
 app.set('trust proxy', 1); // needed so express-rate-limit sees real visitor IPs behind Render/Railway/etc.
@@ -176,9 +177,10 @@ app.post(
         return res.status(422).json({ error: 'Could not fingerprint this image (unreadable, or too plain/uniform to be distinctive).' });
       }
 
-      const outcome = await db.addFingerprint(userId, hashed.hash);
+      const fpLimit = plans.planFor(user).fingerprints;
+      const outcome = await db.addFingerprint(userId, hashed.hash, fpLimit);
       if (outcome === 'limit') {
-        return res.status(409).json({ error: `Limit reached (${db.MAX_FINGERPRINTS_PER_USER} fingerprints per client).` });
+        return res.status(409).json({ error: `Limit reached (${fpLimit} photo fingerprints on the ${plans.planLabel(user.plan)} plan).` });
       }
       const total = await db.countFingerprints(userId);
       res.json({ ok: true, outcome, total });
@@ -358,6 +360,27 @@ function officialLinksOrError(res, input, { required }) {
   return links;
 }
 
+// Product titles and names (name, brand, username) from a form: a list or
+// comma text, trimmed, no duplicates, each at most 120 characters.
+function cleanTerms(input) {
+  const list = (Array.isArray(input) ? input : String(input || '').split(',')).map((t) => String(t || '').trim().slice(0, 120)).filter(Boolean);
+  return [...new Set(list)];
+}
+
+// Sends a 400 and returns false when the terms are over the plan's limits.
+function termsWithinPlan(res, planKey, products, names) {
+  const plan = plans.planFor(planKey);
+  if (plan.products !== null && products.length > plan.products) {
+    res.status(400).json({ error: `The ${plan.label} plan covers up to ${plan.products} product titles. Remove some or choose a bigger plan.` });
+    return false;
+  }
+  if (plan.names !== null && names.length > plan.names) {
+    res.status(400).json({ error: `The ${plan.label} plan covers up to ${plan.names} names and usernames. Remove some or choose a bigger plan.` });
+    return false;
+  }
+  return true;
+}
+
 // ---------------- Registration (creates account + starts Lemon Squeezy checkout) ----------------
 app.post('/api/register', accountLimiter, async (req, res) => {
   try {
@@ -371,12 +394,16 @@ app.post('/api/register', accountLimiter, async (req, res) => {
     if (String(password).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({ error: `Choose a password at least ${MIN_PASSWORD_LENGTH} characters long` });
     }
-    if (!['single', 'multi'].includes(plan)) {
-      return res.status(400).json({ error: 'plan must be "single" or "multi"' });
+    if (!plans.SIGNUP_PLANS.includes(plan)) {
+      return res.status(400).json({ error: `Choose a plan: ${plans.SIGNUP_PLANS.map((k) => plans.planLabel(k)).join(', ')}` });
     }
     if (!customerType) {
       return res.status(400).json({ error: 'Choose what you want to protect: courses or ebooks, photography or art, or other digital products.' });
     }
+    const productTerms = cleanTerms(req.body?.products);
+    const nameTerms = cleanTerms(aliases);
+    if (!productTerms.length && !nameTerms.length) nameTerms.push(String(name).trim());
+    if (!termsWithinPlan(res, plan, productTerms, nameTerms)) return;
     if (req.body?.notAdult !== true) {
       return res.status(400).json({ error: NOT_ADULT_ERROR });
     }
@@ -406,8 +433,8 @@ app.post('/api/register', accountLimiter, async (req, res) => {
     // Use the row id itself as the checkout reference passed to Lemon Squeezy.
     await db.setUserCheckoutRef(userId, String(userId));
 
-    const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
-    await db.addAliases(userId, aliasList.length ? aliasList : [name]);
+    await db.addAliases(userId, productTerms, 'product');
+    await db.addAliases(userId, nameTerms, 'name');
 
     await db.addOriginalLinks(userId, officialLinks);
     if (referralCode) await db.setUserReferralCode(userId, referralCode);
@@ -624,6 +651,10 @@ app.get('/api/dashboard/summary', requireAuth, async (req, res) => {
       platforms: (target.platforms || '').split(',').filter(Boolean),
       customerType: target.customer_type || null,
       customerTypeLabel: customerTypeLabel(target.customer_type),
+      planLabel: plans.planLabel(target.plan),
+      terms: await db.getAliasesWithKind(target.id),
+      // Usage against the plan's limits, for the dashboard and upgrade prompt.
+      usage: plans.usageFor(target, { ...(await db.countAliasesByKind(target.id)), fingerprints: await db.countFingerprints(target.id) }),
       reportFrequencyDays: target.report_frequency_days,
       lastReportAt: target.last_report_at,
       aliases,
@@ -658,10 +689,23 @@ app.get('/api/dashboard/leaks', requireAuth, async (req, res) => {
 // Profile tab's "add a stage name" form.
 app.post('/api/dashboard/add-alias', requireAuth, async (req, res) => {
   try {
-    const alias = req.body?.alias?.trim();
+    const alias = req.body?.alias?.trim().slice(0, 120);
     if (!alias) return res.status(400).json({ error: 'alias is required' });
-    await db.addAliases(req.user.id, [alias]);
-    res.json({ ok: true, message: `Added "${alias}" to your monitored aliases` });
+    const kind = req.body?.kind === 'product' ? 'product' : 'name';
+    // Plan limit (plans.js): at the limit, say so and offer the next plan.
+    const plan = plans.planFor(req.user);
+    const limit = kind === 'product' ? plan.products : plan.names;
+    const counts = await db.countAliasesByKind(req.user.id);
+    if (limit !== null && (kind === 'product' ? counts.products : counts.names) >= limit) {
+      const next = plans.upgradeFrom(req.user.plan);
+      return res.status(403).json({
+        error: `Your ${plan.label} plan covers ${limit} ${kind === 'product' ? 'product titles' : 'names and usernames'}.${next ? ` Upgrade to ${plans.planLabel(next)} for more.` : ''}`,
+        limitReached: true,
+        upgradeTo: next,
+      });
+    }
+    await db.addAliases(req.user.id, [alias], kind);
+    res.json({ ok: true, message: `Added "${alias}" to your monitored ${kind === 'product' ? 'product titles' : 'names'}` });
   } catch (err) {
     console.error('Add alias error:', err.message);
     res.status(500).json({ error: 'Could not add alias' });
@@ -806,8 +850,11 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
       contentAttested: true,
     });
 
-    const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
-    await db.addAliases(memberId, aliasList.length ? aliasList : [name]);
+    const productTerms = cleanTerms(req.body?.products);
+    const nameTerms = cleanTerms(aliases);
+    if (!productTerms.length && !nameTerms.length) nameTerms.push(String(name).trim());
+    await db.addAliases(memberId, productTerms, 'product');
+    await db.addAliases(memberId, nameTerms, 'name');
 
     await db.addOriginalLinks(memberId, officialLinks);
 
@@ -1928,12 +1975,16 @@ app.post('/api/admin/add-client', async (req, res) => {
     if (!name || !email || !plan) {
       return res.status(400).json({ error: 'name, email and plan are required' });
     }
-    if (!['single', 'multi'].includes(plan)) {
-      return res.status(400).json({ error: 'plan must be "single" or "multi"' });
+    if (!plans.ADMIN_PLANS.includes(plan)) {
+      return res.status(400).json({ error: `plan must be one of: ${plans.ADMIN_PLANS.join(', ')}` });
     }
     if (!customerType) {
       return res.status(400).json({ error: 'Choose what the client protects: course_ebook, photo_art or other_digital' });
     }
+    const productTerms = cleanTerms(req.body?.products);
+    const nameTerms = cleanTerms(aliases);
+    if (!productTerms.length && !nameTerms.length) nameTerms.push(String(name).trim());
+    if (!termsWithinPlan(res, plan, productTerms, nameTerms)) return;
 
     const existing = await db.getUserByEmail(email);
     if (existing) {
@@ -1964,8 +2015,8 @@ app.post('/api/admin/add-client', async (req, res) => {
       customerType,
     });
 
-    const aliasList = Array.isArray(aliases) ? aliases : String(aliases || '').split(',').map((a) => a.trim());
-    await db.addAliases(userId, aliasList.length ? aliasList : [name]);
+    await db.addAliases(userId, productTerms, 'product');
+    await db.addAliases(userId, nameTerms, 'name');
 
     await db.addOriginalLinks(userId, officialLinks);
 

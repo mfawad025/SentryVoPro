@@ -54,9 +54,11 @@
             <div class="field">
               <label for="plan-select">Plan</label>
               <select id="plan-select" required>
-                <option value="single">Single Keyword/Account — $30 first order (then $50/mo)</option>
-                <option value="multi">Multiple Keywords/Accounts — $60 first order (then $100/mo)</option>
+                <option value="starter">Starter — $19/month (3 products, 3 names, daily scans)</option>
+                <option value="pro" selected>Pro — $39/month (10 products, 10 names, scans every 6 hours)</option>
+                <option value="studio">Studio — $99/month (up to 5 brands, 50 products, 30 names)</option>
               </select>
+              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;"><a href="pricing.html" style="color:var(--rust);">Compare plans</a>. 14-day refund on your first payment; cancel any time.</p>
             </div>
 
             <div class="field" id="customer-type-field">
@@ -106,9 +108,14 @@
               <input type="password" id="password" required autocomplete="new-password">
             </div>
             <div class="field">
-              <label for="aliases">Names and product titles to monitor</label>
-              <input type="text" id="aliases" placeholder="e.g. Photo Editing Masterclass, YourBrand, yourusername">
-              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Separate with commas. Add your product or course titles, your brand name and the usernames you publish under. Just the words, not links or extra words like "free" or "download": we add those search terms ourselves.</p>
+              <label for="products">Product or course titles to monitor</label>
+              <input type="text" id="products" placeholder="e.g. Photo Editing Masterclass, Lightroom Basics Ebook">
+              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Separate with commas. Use the full title people would search for. Just the title: we add words like "free download", "pdf" and "torrent" ourselves.</p>
+            </div>
+            <div class="field">
+              <label for="aliases">Your name, brand and usernames</label>
+              <input type="text" id="aliases" placeholder="e.g. YourBrand, yourusername">
+              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Separate with commas: your brand name and the usernames you publish under. Your plan sets how many titles and names you can add.</p>
             </div>
             <div class="field">
               <label for="original-links">Your official product pages</label>
@@ -129,7 +136,7 @@
             </div>
 
             <button type="submit" class="btn btn-primary btn-block" id="checkout-submit">Continue to Checkout</button>
-            <p class="confirm-note" style="font-size:.78rem; margin-top:8px;">First-order discount applies automatically at checkout if you're a new customer.</p>
+            <p class="confirm-note" style="font-size:.78rem; margin-top:8px;">14-day refund on your first payment. Cancel any time; protection runs to the end of the paid period.</p>
             <p class="confirm-note" id="checkout-status" style="min-height:1.2em; font-size:.82rem; color:var(--text-low); margin-top:12px;"></p>
           </form>
         </div>
@@ -182,15 +189,17 @@
     // Example names follow what the customer protects.
     document.querySelectorAll('input[name="customer-type"]').forEach(function (radio) {
       radio.addEventListener('change', function () {
-        const example = (window.SENTRYVO_CUSTOMER_TYPES || {})[radio.value]?.namesExample;
-        if (example && aliasesInput) aliasesInput.placeholder = 'e.g. ' + example;
+        const type = (window.SENTRYVO_CUSTOMER_TYPES || {})[radio.value];
+        if (type && aliasesInput) aliasesInput.placeholder = 'e.g. ' + type.namesExample;
+        const productsInput = document.getElementById('products');
+        if (type && productsInput) productsInput.placeholder = 'e.g. ' + type.productsExample;
       });
     });
 
     // Pre-select plan from ?plan= query param coming from pricing links
     const params = new URLSearchParams(window.location.search);
     const plan = params.get('plan');
-    if (planSelect && (plan === 'single' || plan === 'multi')) planSelect.value = plan;
+    if (planSelect && ['starter', 'pro', 'studio'].includes(plan)) planSelect.value = plan;
   });
 </script>
 </body>

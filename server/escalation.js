@@ -54,9 +54,9 @@ function detectCdn(org) {
   return CDN_PROVIDERS.find((p) => p.org.test(org || '')) || null;
 }
 
-// CDN and registrar steps: on for every plan until plan limits decide it.
-function advancedEscalationAllowed(user) { // eslint-disable-line no-unused-vars
-  return true;
+// CDN and registrar steps: a plan feature (plans.js `escalation`; off on Starter).
+function advancedEscalationAllowed(user) {
+  return require('./plans').planFor(user).escalation !== false;
 }
 
 /**

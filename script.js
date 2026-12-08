@@ -104,9 +104,9 @@ function getProspectRef() {
 // ---------------- What the customer protects ----------------
 // Same keys and examples as CUSTOMER_TYPES in server/constants.js.
 window.SENTRYVO_CUSTOMER_TYPES = {
-  course_ebook: { label: 'Courses or ebooks', namesExample: 'Photo Editing Masterclass, YourBrand, yourusername' },
-  photo_art: { label: 'Photography or art', namesExample: 'YourStudio, yourusername, Series Title' },
-  other_digital: { label: 'Other digital products (templates, presets, software)', namesExample: 'Lightroom Preset Pack, YourBrand, yourusername' },
+  course_ebook: { label: 'Courses or ebooks', productsExample: 'Photo Editing Masterclass, Lightroom Basics Ebook', namesExample: 'YourBrand, yourusername' },
+  photo_art: { label: 'Photography or art', productsExample: 'Northern Lights Series, Wedding Preset Pack', namesExample: 'YourStudio, yourusername' },
+  other_digital: { label: 'Other digital products (templates, presets, software)', productsExample: 'Lightroom Preset Pack, Notion Planner Template', namesExample: 'YourBrand, yourusername' },
 };
 
 // ---------------- Registration + Lemon Squeezy checkout flow ----------------
@@ -124,13 +124,15 @@ function initRegisterForm() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const plan = form.querySelector('#plan-select').value; // 'single' | 'multi'
+    const plan = form.querySelector('#plan-select').value; // 'starter' | 'pro' | 'studio' (server/plans.js)
     const name = form.querySelector('#full-name').value.trim();
     const email = form.querySelector('#email').value.trim();
     const mobile = form.querySelector('#mobile').value.trim();
     const password = form.querySelector('#password').value;
     const aliasesRaw = form.querySelector('#aliases')?.value.trim() || '';
-    const aliases = aliasesRaw ? aliasesRaw.split(',').map((a) => a.trim()).filter(Boolean) : [name];
+    const aliases = aliasesRaw ? aliasesRaw.split(',').map((a) => a.trim()).filter(Boolean) : [];
+    const productsRaw = form.querySelector('#products')?.value.trim() || '';
+    const products = productsRaw ? productsRaw.split(',').map((a) => a.trim()).filter(Boolean) : [];
     const originalLinksRaw = form.querySelector('#original-links')?.value.trim() || '';
     const originalLinks = originalLinksRaw ? originalLinksRaw.split('\n').map((l) => l.trim()).filter(Boolean) : [];
 
@@ -165,7 +167,7 @@ function initRegisterForm() {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/register`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ plan, customerType, platforms, notAdult, name, email, mobile, password, aliases, originalLinks, referralCode, prospectRef: getProspectRef() }),
+        body: JSON.stringify({ plan, customerType, platforms, notAdult, name, email, mobile, password, products, aliases, originalLinks, referralCode, prospectRef: getProspectRef() }),
       });
 
       if (!res.ok) {
@@ -177,7 +179,8 @@ function initRegisterForm() {
       const resultPanel = document.getElementById('order-result');
       if (resultPanel) {
         document.getElementById('ref-code-value').textContent = 'Account created';
-        document.getElementById('order-summary').textContent = `${plan === 'multi' ? 'Multi-Platform' : 'Single Platform'} — redirecting to Lemon Squeezy…`;
+        const planNames = { starter: 'Starter', pro: 'Pro', studio: 'Studio' };
+        document.getElementById('order-summary').textContent = `${planNames[plan] || plan} plan — redirecting to secure checkout…`;
         resultPanel.classList.remove('hidden');
       }
 

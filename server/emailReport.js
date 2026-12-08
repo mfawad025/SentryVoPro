@@ -243,7 +243,7 @@ function leakReason(leak) {
 function buildClientStatusHtml(status) {
   if (!status || !status.length) return '<p style="color:#666;">No active clients.</p>';
   const cell = 'padding:6px 8px; border-bottom:1px solid #eee; vertical-align:top;';
-  const planName = (p) => (p === 'multi' ? 'Multiple' : p === 'single' ? 'Single' : String(p || '').replace('agency_', 'Agency '));
+  const planName = (p) => require('./plans').planLabel(p);
   const rows = status.map((c) => `
       <tr>
         <td style="${cell}"><strong>${esc(c.name)}</strong><br><span style="color:#888; font-size:.78rem;">${esc(c.email)} · ${esc(planName(c.plan))}</span>

@@ -46,8 +46,11 @@
           <div class="field">
             <label for="client-plan">Plan</label>
             <select id="client-plan" required>
-              <option value="single">Single Keyword/Account</option>
-              <option value="multi">Multiple Keywords/Accounts</option>
+              <option value="starter">Starter (3 products, 3 names)</option>
+              <option value="pro">Pro (10 products, 10 names)</option>
+              <option value="studio">Studio (50 products, 30 names)</option>
+              <option value="single">Single Keyword/Account (old plan)</option>
+              <option value="multi">Multiple Keywords/Accounts (old plan)</option>
             </select>
           </div>
         </div>
@@ -68,8 +71,12 @@
           </div>
         </div>
         <div class="field">
-          <label for="client-aliases">Names and product titles to monitor, comma separated</label>
-          <input type="text" id="client-aliases" placeholder="e.g. Photo Editing Masterclass, YourBrand">
+          <label for="client-products">Product or course titles to monitor, comma separated</label>
+          <input type="text" id="client-products" placeholder="e.g. Photo Editing Masterclass">
+        </div>
+        <div class="field">
+          <label for="client-aliases">Name, brand and usernames to monitor, comma separated</label>
+          <input type="text" id="client-aliases" placeholder="e.g. YourBrand, yourusername">
           <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Product or course titles, brand names and usernames. Just the words, not links or extra words like "free download": the scanner adds those terms automatically.</p>
         </div>
         <div class="field">
@@ -99,6 +106,7 @@
     const platforms = document.getElementById('client-platforms').value.trim();
     const customerType = document.getElementById('client-type').value;
     const aliases = document.getElementById('client-aliases').value.trim();
+    const products = document.getElementById('client-products').value.trim();
     const originalLinks = document.getElementById('client-links').value.trim();
 
     if (!adminKey || !name || !email || !customerType) return;
@@ -111,7 +119,7 @@
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/admin/add-client?key=${encodeURIComponent(adminKey)}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, email, mobile, plan, customerType, platforms, aliases, originalLinks }),
+        body: JSON.stringify({ name, email, mobile, plan, customerType, platforms, products, aliases, originalLinks }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not add client');

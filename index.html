@@ -29,24 +29,36 @@
   "offers": [
     {
       "@type": "Offer",
-      "name": "Single Keyword/Account",
-      "price": "50.00",
+      "name": "Starter",
+      "price": "19.00",
       "priceCurrency": "USD",
       "priceSpecification": {
         "@type": "UnitPriceSpecification",
-        "price": "50.00",
+        "price": "19.00",
         "priceCurrency": "USD",
         "billingDuration": "P1M"
       }
     },
     {
       "@type": "Offer",
-      "name": "Multiple Keywords/Accounts",
-      "price": "100.00",
+      "name": "Pro",
+      "price": "39.00",
       "priceCurrency": "USD",
       "priceSpecification": {
         "@type": "UnitPriceSpecification",
-        "price": "100.00",
+        "price": "39.00",
+        "priceCurrency": "USD",
+        "billingDuration": "P1M"
+      }
+    },
+    {
+      "@type": "Offer",
+      "name": "Studio",
+      "price": "99.00",
+      "priceCurrency": "USD",
+      "priceSpecification": {
+        "@type": "UnitPriceSpecification",
+        "price": "99.00",
         "priceCurrency": "USD",
         "billingDuration": "P1M"
       }
@@ -178,7 +190,7 @@
           <p id="free-scan-note">One free scan per visitor. No account needed.</p>
           <div id="free-scan-results" class="hidden"></div>
         </div>
-        <p class="h-trust">Ready for full protection? <a href="pricing.html">See plans from $30 →</a></p>
+        <p class="h-trust">Ready for full protection? <a href="pricing.html">See plans from $19 →</a></p>
       </div>
 
       <div class="h-console" aria-label="Example case being scanned">
@@ -305,56 +317,70 @@
   <section class="h-block h-pricing" id="pricing">
     <div class="wrap">
       <div class="h-head rv">
-        <div><span class="h-label">Pricing</span><h2 style="margin-top:16px">Two plans. No contract.</h2></div>
-        <p>Your first month is 40% off either plan. Cancel from your dashboard whenever you like.</p>
+        <div><span class="h-label">Pricing</span><h2 style="margin-top:16px">Three plans. No contract.</h2></div>
+        <p>Flat monthly price, 14-day refund on your first payment, cancel whenever you like.</p>
       </div>
-      <div class="h-switch" role="group" aria-label="Show price for">
-        <button type="button" id="h-p-first" aria-pressed="true">First month</button>
-        <button type="button" id="h-p-then" aria-pressed="false">From month 2</button>
-      </div>
-      <div class="h-tickets">
+      <div class="h-tickets three">
         <div class="h-ticket rv">
           <div class="t-top">
-            <span class="t-name">Single Keyword/Account</span>
-            <div class="h-price"><span>$</span><div class="h-odo" data-price data-a="30" data-b="50">30</div><span class="per" data-per>first month</span></div>
-            <p class="t-sub">For creators on one platform, for example just one subscription site.</p>
+            <span class="t-name">Starter</span>
+            <div class="h-price"><span>$</span><div class="h-odo">19</div><span class="per">per month</span></div>
+            <p class="t-sub">For one creator starting out.</p>
           </div>
           <div class="h-perf"></div>
           <div class="t-body">
             <ul>
-              <li>Daily scanning of web and Google Images</li>
-              <li>Daily reverse image search with your photos</li>
-              <li>Photo fingerprint matching</li>
-              <li>Automated DMCA takedowns</li>
-              <li>Reddit, Telegram, X and leak-site monitoring</li>
-              <li>Detailed report every 3 days</li>
-              <li>Live case dashboard</li>
+              <li>3 product titles, 3 names</li>
+              <li>Daily scans</li>
+              <li>Weekly reverse image search</li>
+              <li>Automated takedown notices</li>
+              <li>Google removal requests</li>
+              <li>Monthly results email</li>
             </ul>
-            <a class="btn" href="register.html?plan=single">Get protected <span class="ar">→</span></a>
+            <a class="btn" href="register.html?plan=starter">Get protected <span class="ar">→</span></a>
           </div>
         </div>
         <div class="h-ticket best rv">
-          <span class="h-stub">Best value</span>
+          <span class="h-stub">Most popular</span>
           <div class="t-top">
-            <span class="t-name">Multiple Keywords/Accounts</span>
-            <div class="h-price"><span>$</span><div class="h-odo" data-price data-a="60" data-b="100">60</div><span class="per" data-per>first month</span></div>
-            <p class="t-sub">For creators on 2 or more platforms, like a subscription site plus a video platform.</p>
+            <span class="t-name">Pro</span>
+            <div class="h-price"><span>$</span><div class="h-odo">39</div><span class="per">per month</span></div>
+            <p class="t-sub">For a creator or brand with several products.</p>
           </div>
           <div class="h-perf"></div>
           <div class="t-body">
             <ul>
-              <li>Everything in Single</li>
-              <li>Coverage across all your platforms</li>
-              <li>Scans every 6 hours instead of daily</li>
-              <li>Daily detailed report</li>
-              <li>Priority takedown attempts</li>
-              <li>Unlimited stage names</li>
+              <li>10 product titles, 10 names</li>
+              <li>Scans every 6 hours</li>
+              <li>Daily reverse image search</li>
+              <li>Escalation to CDN and registrar</li>
+              <li>Weekly results email</li>
+              <li>Priority support</li>
             </ul>
-            <a class="btn" href="register.html?plan=multi">Get protected <span class="ar">→</span></a>
+            <a class="btn" href="register.html?plan=pro">Get protected <span class="ar">→</span></a>
+          </div>
+        </div>
+        <div class="h-ticket rv">
+          <div class="t-top">
+            <span class="t-name">Studio</span>
+            <div class="h-price"><span>$</span><div class="h-odo">99</div><span class="per">per month</span></div>
+            <p class="t-sub">For several brands or a small agency.</p>
+          </div>
+          <div class="h-perf"></div>
+          <div class="t-body">
+            <ul>
+              <li>Up to 5 brands</li>
+              <li>50 product titles, 30 names</li>
+              <li>1,000 photo fingerprints</li>
+              <li>Everything in Pro</li>
+              <li>Weekly results email</li>
+              <li>Priority support</li>
+            </ul>
+            <a class="btn" href="register.html?plan=studio">Get protected <span class="ar">→</span></a>
           </div>
         </div>
       </div>
-      <p class="h-proof rv">To sign up, you share links to your own original content as proof of ownership, never the leaked link. Our scans find the copies for you. Run an agency? <a href="agencies.html" style="color:var(--rust);font-weight:600">See agency plans</a>.</p>
+      <p class="h-proof rv">To sign up, you share links to your official product pages as proof of ownership, never the leaked link. Our scans find the copies for you. Run an agency? <a href="agencies.html" style="color:var(--rust);font-weight:600">See agency plans</a>.</p>
     </div>
   </section>
 

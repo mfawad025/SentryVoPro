@@ -30,6 +30,10 @@ require('dotenv').config();
 const crypto = require('crypto');
 
 const CHECKOUT_URLS = {
+  // Creator-protection plans (plans.js). No first-order discount on these.
+  starter: process.env.LEMONSQUEEZY_CHECKOUT_URL_STARTER,
+  pro: process.env.LEMONSQUEEZY_CHECKOUT_URL_PRO,
+  studio: process.env.LEMONSQUEEZY_CHECKOUT_URL_STUDIO,
   single: process.env.LEMONSQUEEZY_CHECKOUT_URL_SINGLE,
   multi: process.env.LEMONSQUEEZY_CHECKOUT_URL_MULTI,
   // Agency Enterprise has no checkout link — it routes to the Contact Sales

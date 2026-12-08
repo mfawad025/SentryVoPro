@@ -252,10 +252,22 @@ function leakActionUrl(id, action) {
 // text shown to the customer and (product scanning) which search phrases
 // are used. Accounts created before this existed have no type (NULL) and
 // keep the original name-based scanning until they are ended.
+// searchTerms: product scanning runs one web search per term for each name
+// or product title ("<title> free download", ...). imageTerms: the same
+// for Google Images.
 const CUSTOMER_TYPES = {
-  course_ebook: { label: 'Courses or ebooks', namesExample: 'Photo Editing Masterclass, YourBrand, yourusername' },
-  photo_art: { label: 'Photography or art', namesExample: 'YourStudio, yourusername, Series Title' },
-  other_digital: { label: 'Other digital products (templates, presets, software)', namesExample: 'Lightroom Preset Pack, YourBrand, yourusername' },
+  course_ebook: {
+    label: 'Courses or ebooks', namesExample: 'Photo Editing Masterclass, YourBrand, yourusername',
+    searchTerms: ['free download', 'pdf', 'telegram', 'torrent'], imageTerms: ['free download'],
+  },
+  photo_art: {
+    label: 'Photography or art', namesExample: 'YourStudio, yourusername, Series Title',
+    searchTerms: ['free download', 'telegram', 'torrent', 'wallpaper'], imageTerms: ['free download', 'wallpaper'],
+  },
+  other_digital: {
+    label: 'Other digital products (templates, presets, software)', namesExample: 'Lightroom Preset Pack, YourBrand, yourusername',
+    searchTerms: ['free download', 'telegram', 'torrent', 'crack'], imageTerms: ['free download'],
+  },
 };
 
 function cleanCustomerType(value) {

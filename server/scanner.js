@@ -25,7 +25,7 @@ const db = require('./db');
 const fingerprint = require('./fingerprint');
 const { sendDailyReportEmail } = require('./emailReport');
 const { lookupHostingAndAbuseContacts, findSiteContactEmail, extractMediaLinksFromPage } = require('./hostLookup');
-const { GOOGLE_REMOVAL_TOOL_URL, isMajorPlatform, getOwnDomainFamilies, matchesAlias, isUnverifiedProfilePage } = require('./constants');
+const { GOOGLE_REMOVAL_TOOL_URL, isMajorPlatform, getOwnDomainFamilies, matchesAlias, isUnverifiedProfilePage, CUSTOMER_TYPES } = require('./constants');
 
 // Google does not offer a public API for third parties to submit copyright
 // removal requests — their "Remove content from Google" tool is a web form
@@ -107,6 +107,27 @@ function buildTextQueries(alias, platforms, siteGroups = []) {
     queries.push(`"${alias}" (${group.map((d) => `site:${d}`).join(' OR ')})`);
   }
   return queries;
+}
+
+// ---- Product-based scanning (customers with a customer type) ----
+// Customers who chose what they protect (courses, photography, other digital
+// products) are searched by product title, brand and username with their
+// type's terms: "<title> free download", "<title> pdf", "<title> telegram",
+// "<title> torrent", ... (constants.js CUSTOMER_TYPES). Results are verified
+// the same way as before: the title in the page address or title, or a photo
+// fingerprint match. Accounts without a type (created before this) keep the
+// name-based queries above.
+function buildProductQueries(title, customerType) {
+  return (CUSTOMER_TYPES[customerType]?.searchTerms || []).map((term) => `"${title}" ${term}`);
+}
+
+function queriesForUser(user, alias, platforms, siteGroups) {
+  return CUSTOMER_TYPES[user.customer_type] ? buildProductQueries(alias, user.customer_type) : buildTextQueries(alias, platforms, siteGroups);
+}
+
+function imageQueriesForUser(user, alias) {
+  const type = CUSTOMER_TYPES[user.customer_type];
+  return type ? type.imageTerms.map((term) => `"${alias}" ${term}`) : buildImageQueries(alias);
 }
 
 // ---- Search-result pages and join links ----
@@ -697,7 +718,7 @@ async function runDailyScanForUser(user) {
   for (const alias of aliases) {
     // Text search: leak-site mentions, forum posts, social platform posts,
     // Telegram, and a rotating slice of known leak sites.
-    for (const query of buildTextQueries(alias, platforms, siteGroups)) {
+    for (const query of queriesForUser(user, alias, platforms, siteGroups)) {
       queriesRun++;
       try {
         const results = await searchGoogle(query);
@@ -819,7 +840,7 @@ async function runDailyScanForUser(user) {
     }
 
     // Image search: reposted photos on Google Images
-    for (const query of buildImageQueries(alias)) {
+    for (const query of imageQueriesForUser(user, alias)) {
       queriesRun++;
       try {
         const results = await searchGoogleImages(query);
@@ -1157,4 +1178,4 @@ if (require.main === module && process.argv.includes('--run-once')) {
     });
 }
 
-module.exports = { runDailyScanForUser, runDailyScanForAllUsers, sendReportIfDue, scanProspect, scanIntervalHours, isScanDue, scanRunInfo, lastScanStats, GOOGLE_REMOVAL_TOOL_URL };
+module.exports = { runDailyScanForUser, runDailyScanForAllUsers, sendReportIfDue, scanProspect, buildProductQueries, queriesForUser, scanIntervalHours, isScanDue, scanRunInfo, lastScanStats, GOOGLE_REMOVAL_TOOL_URL };

@@ -949,17 +949,32 @@ async function getLeakSummary(userId) {
        COUNT(*) AS total,
        SUM(CASE WHEN status = 'found' THEN 1 ELSE 0 END) AS found,
        SUM(CASE WHEN status = 'reported' THEN 1 ELSE 0 END) AS reported,
-       SUM(CASE WHEN status = 'removed' THEN 1 ELSE 0 END) AS removed
+       SUM(CASE WHEN status = 'removed' THEN 1 ELSE 0 END) AS removed,
+       SUM(CASE WHEN report_count > 0 THEN 1 ELSE 0 END) AS links_reported,
+       COALESCE(SUM(report_count), 0) AS notices_sent,
+       SUM(CASE WHEN google_last_requested_at IS NOT NULL THEN 1 ELSE 0 END) AS google_requested,
+       SUM(CASE WHEN google_index_status = 'not_in_google' THEN 1 ELSE 0 END) AS not_in_google,
+       SUM(CASE WHEN status IN ('found', 'reported', 'manual_review') THEN 1 ELSE 0 END) AS still_online,
+       SUM(CASE WHEN status = 'manual_review' THEN 1 ELSE 0 END) AS needs_platform_report
      FROM leaks WHERE user_id = $1 AND ${CLIENT_VISIBLE}`,
     [userId]
   );
   const row = result.rows[0];
-  // Postgres COUNT/SUM return strings for bigint — convert to numbers for the frontend
+  // Postgres COUNT/SUM return strings for bigint — convert to numbers for the frontend.
+  // The honest dashboard's four counts: linksReported (got at least one
+  // notice), googleRequested, removed (confirmed gone by the strict check)
+  // and stillOnline (everything found that is not removed).
   return {
     total: Number(row.total) || 0,
     found: Number(row.found) || 0,
     reported: Number(row.reported) || 0,
     removed: Number(row.removed) || 0,
+    linksReported: Number(row.links_reported) || 0,
+    noticesSent: Number(row.notices_sent) || 0,
+    googleRequested: Number(row.google_requested) || 0,
+    notInGoogle: Number(row.not_in_google) || 0,
+    stillOnline: Number(row.still_online) || 0,
+    needsPlatformReport: Number(row.needs_platform_report) || 0,
   };
 }
 

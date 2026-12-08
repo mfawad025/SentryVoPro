@@ -71,26 +71,27 @@
     <div class="tab-panel" data-panel="overview">
       <div class="dash-stats">
         <div class="dash-stat">
-          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Leaks Found</span></div>
-          <b id="stat-found">—</b>
-          <span class="delta">Total tracked</span>
-        </div>
-        <div class="dash-stat">
-          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Takedowns Sent</span></div>
+          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Reported</span></div>
           <b id="stat-reported">—</b>
-          <span class="delta">Notices attempted</span>
+          <span class="delta" id="stat-notices">—</span>
         </div>
         <div class="dash-stat">
-          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Confirmed Removed</span></div>
+          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Google Removal Requested</span></div>
+          <b id="stat-google">—</b>
+          <span class="delta" id="stat-not-in-google">—</span>
+        </div>
+        <div class="dash-stat">
+          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Removed</span></div>
           <b id="stat-removed">—</b>
-          <span class="delta" id="stat-removal-rate">—</span>
+          <span class="delta">Page confirmed gone</span>
         </div>
         <div class="dash-stat">
-          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Report Schedule</span></div>
-          <b id="stat-cadence" style="font-size:1.3rem;">—</b>
-          <span class="delta" id="stat-last-report">—</span>
+          <div class="stat-top"><span style="color:var(--text-low); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em;">Still Online</span></div>
+          <b id="stat-online">—</b>
+          <span class="delta" id="stat-found">—</span>
         </div>
       </div>
+      <p style="margin:-6px 0 18px; font-size:.82rem; color:var(--text-low);">Reports: <span id="stat-cadence">—</span> · <span id="stat-last-report">—</span>. A link counts as removed only when the page is confirmed gone; each host decides whether to act on a notice.</p>
 
       <div class="dash-panel">
         <div class="dash-panel-head">
@@ -129,10 +130,22 @@
           <h3 style="margin:0;">All Leaks Found</h3>
           <span style="font-size:.8rem; color:var(--text-low);" id="scans-count">—</span>
         </div>
+        <div class="field" style="max-width:280px; margin-bottom:14px;">
+          <label for="status-filter">Show</label>
+          <select id="status-filter">
+            <option value="all">All links</option>
+            <option value="online">Still online</option>
+            <option value="reported">Reported (at least one notice)</option>
+            <option value="google">Google removal requested</option>
+            <option value="removed">Removed</option>
+            <option value="platform">Needs a report on the platform</option>
+            <option value="pending">Report pending</option>
+          </select>
+        </div>
         <div style="overflow-x:auto;">
           <table class="dash-table">
-            <thead><tr><th>Source</th><th>URL</th><th>Status</th><th>Found</th></tr></thead>
-            <tbody id="scans-rows"><tr><td colspan="4" style="color:var(--text-low);">Loading…</td></tr></tbody>
+            <thead><tr><th>Source</th><th>URL</th><th>Status</th><th>Reports</th><th>Last report</th><th>Google</th><th>Found</th></tr></thead>
+            <tbody id="scans-rows"><tr><td colspan="7" style="color:var(--text-low);">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -224,7 +237,7 @@
   }
 
   function statusBadgeHtml(status) {
-    const labels = { found: 'Leak Found', reported: 'DMCA Sent', removed: 'Removed', manual_review: 'Manual Review' };
+    const labels = { found: 'Leak Found', reported: 'Reported', removed: 'Removed', manual_review: 'Platform Report' };
     return `<span class="badge ${escapeAttr(status)}">${escapeHtml(labels[status] || status)}</span>`;
   }
 
@@ -257,18 +270,21 @@
         `Logged in as<br><strong style="color:var(--text-hi);">${escapeHtml(data.email)}</strong><br>` +
         `${data.plan === 'multi' ? 'Multiple Keywords/Accounts' : 'Single Keyword/Account'} plan`;
 
+      // The four honest counts (db.getLeakSummary).
       const s = data.summary || {};
-      document.getElementById('stat-found').textContent = s.total ?? 0;
-      document.getElementById('stat-reported').textContent = s.reported ?? 0;
+      document.getElementById('stat-reported').textContent = s.linksReported ?? 0;
+      document.getElementById('stat-notices').textContent = `${s.noticesSent ?? 0} notice(s) sent in total`;
+      document.getElementById('stat-google').textContent = s.googleRequested ?? 0;
+      document.getElementById('stat-not-in-google').textContent = `${s.notInGoogle ?? 0} confirmed not in Google`;
       document.getElementById('stat-removed').textContent = s.removed ?? 0;
-      const removalRate = s.total ? Math.round((s.removed / s.total) * 100) : 0;
-      document.getElementById('stat-removal-rate').textContent = s.total ? `${removalRate}% removal rate` : 'No leaks yet';
+      document.getElementById('stat-online').textContent = s.stillOnline ?? 0;
+      document.getElementById('stat-found').textContent = s.total ? `of ${s.total} link(s) found` : 'No leaks found yet';
       document.getElementById('stat-cadence').textContent = data.reportFrequencyDays === 1 ? 'Daily' : `Every ${data.reportFrequencyDays}d`;
       document.getElementById('stat-last-report').textContent = data.lastReportAt
         ? `Last: ${new Date(data.lastReportAt).toLocaleDateString()}`
         : 'No report sent yet';
 
-      const leaksRes = await fetch(`${SENTRYVO_BACKEND_URL}/api/dashboard/leaks?limit=100`, { credentials: 'include' });
+      const leaksRes = await fetch(`${SENTRYVO_BACKEND_URL}/api/dashboard/leaks?limit=200`, { credentials: 'include' });
       if (!leaksRes.ok) throw new Error('Failed to load leaks');
       const { leaks } = await leaksRes.json();
       cachedLeaks = leaks;
@@ -315,18 +331,44 @@
     });
   }
 
+  // Same wording as leakProgressLabel in server/constants.js.
+  const LEVEL_NAMES = { site: 'the site', host: 'the hosting provider', cdn: 'the CDN', registrar: 'the domain registrar' };
+  function progressLabel(leak) {
+    const n = Number(leak.report_count) || 0;
+    if (leak.status === 'removed') return `Removed (page gone${leak.removed_at ? `, checked ${new Date(leak.removed_at).toLocaleDateString()}` : ''})`;
+    if (leak.status === 'manual_review') return 'Still online: needs a report on the platform';
+    if (n > 0) return `Still online after ${n} report${n === 1 ? '' : 's'}${leak.escalation_level ? ` (last sent to ${LEVEL_NAMES[leak.escalation_level] || leak.escalation_level})` : ''}`;
+    return 'Found, report pending';
+  }
+
+  const FILTERS = {
+    all: () => true,
+    online: (l) => ['found', 'reported', 'manual_review'].includes(l.status),
+    reported: (l) => (Number(l.report_count) || 0) > 0,
+    google: (l) => !!l.google_last_requested_at,
+    removed: (l) => l.status === 'removed',
+    platform: (l) => l.status === 'manual_review',
+    pending: (l) => l.status === 'found' && !(Number(l.report_count) > 0),
+  };
+
   function renderScans(leaks) {
-    document.getElementById('scans-count').textContent = `${leaks.length} total`;
+    const filter = FILTERS[document.getElementById('status-filter').value] || FILTERS.all;
+    const shown = leaks.filter(filter);
+    document.getElementById('scans-count').textContent = shown.length === leaks.length ? `${leaks.length} total` : `${shown.length} of ${leaks.length}`;
     const rowsEl = document.getElementById('scans-rows');
-    rowsEl.innerHTML = leaks.length ? leaks.map((leak) => `
+    rowsEl.innerHTML = shown.length ? shown.map((leak) => `
       <tr>
         <td>${sourceLabel(leak.source)}</td>
         <td><a href="${escapeAttr(safeUrl(leak.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text-mid); word-break:break-all;">${escapeHtml(leak.url)}</a></td>
-        <td>${statusBadgeHtml(leak.status)}</td>
+        <td>${statusBadgeHtml(leak.status)}<div style="font-size:.78rem; color:var(--text-mid); margin-top:4px;">${escapeHtml(progressLabel(leak))}</div></td>
+        <td>${Number(leak.report_count) || 0}</td>
+        <td>${leak.reported_at && Number(leak.report_count) > 0 ? new Date(leak.reported_at).toLocaleDateString() : '—'}</td>
+        <td style="font-size:.82rem; color:var(--text-mid);">${escapeHtml(googleStatusLabel(leak)) || '—'}</td>
         <td>${new Date(leak.found_at).toLocaleDateString()}</td>
       </tr>
-    `).join('') : `<tr><td colspan="4" style="color:var(--text-low);">No scans recorded yet.</td></tr>`;
+    `).join('') : `<tr><td colspan="7" style="color:var(--text-low);">${leaks.length ? 'No links match this filter.' : 'No scans recorded yet.'}</td></tr>`;
   }
+  document.getElementById('status-filter').addEventListener('change', () => renderScans(cachedLeaks));
 
   function renderTakedowns(leaks) {
     const actioned = leaks.filter((l) => ['reported', 'removed', 'manual_review'].includes(l.status));
@@ -335,7 +377,7 @@
     rowsEl.innerHTML = actioned.length ? actioned.map((leak) => `
       <tr>
         <td><a href="${escapeAttr(safeUrl(leak.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text-mid); word-break:break-all;">${escapeHtml(leak.url)}</a></td>
-        <td>${statusBadgeHtml(leak.status)}</td>
+        <td>${statusBadgeHtml(leak.status)}<div style="font-size:.78rem; color:var(--text-mid); margin-top:4px;">${escapeHtml(progressLabel(leak))}</div></td>
         <td style="font-size:.82rem; color:var(--text-mid);">${escapeHtml(googleStatusLabel(leak)) || '—'}</td>
         <td>${new Date(leak.found_at).toLocaleDateString()}</td>
       </tr>

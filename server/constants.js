@@ -320,7 +320,21 @@ function googleStatusLabel(leak) {
   return '';
 }
 
+// ---- Honest per-link label (dashboard, emails) ----
+// Says what actually happened to a link; "Removed" only after the strict
+// check (404/410/dead domain) confirmed it.
+const LEVEL_NAMES = { site: 'the site', host: 'the hosting provider', cdn: 'the CDN', registrar: 'the domain registrar' };
+function leakProgressLabel(leak) {
+  const n = Number(leak.report_count) || 0;
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
+  if (leak.status === 'removed') return `Removed (page gone${leak.removed_at ? `, checked ${day(leak.removed_at)}` : ''})`;
+  if (leak.status === 'manual_review') return 'Still online: needs a report on the platform';
+  if (n > 0) return `Still online after ${n} report${n === 1 ? '' : 's'}${leak.escalation_level ? ` (last sent to ${LEVEL_NAMES[leak.escalation_level] || leak.escalation_level})` : ''}`;
+  return 'Found, report pending';
+}
+
 module.exports = {
+  leakProgressLabel,
   googleStatusLabel,
   cleanOfficialLinks,
   CUSTOMER_TYPES,

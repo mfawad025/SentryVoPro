@@ -1789,6 +1789,22 @@ app.post('/api/outreach/opt-out', express.urlencoded({ extended: false }), async
   }
 });
 
+// ---------------- Admin: send a client's results email now ----------------
+// GET /api/admin/send-results-email?email=client@example.com&key=ADMIN_KEY
+// Sends the results summary (results.js) for the period since their last one.
+app.get('/api/admin/send-results-email', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try {
+    const user = await db.getUserByEmail(String(req.query.email || '').trim());
+    if (!user) return res.status(404).json({ error: 'No client with that email' });
+    const stats = await require('./results').sendResultsEmail(user);
+    res.json({ ok: true, sentTo: user.email, stats });
+  } catch (err) {
+    console.error('Admin send-results-email failed:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ---------------- Admin: partner referrals ----------------
 // https://api.sentryvo.com/api/admin/referrals?key=ADMIN_KEY[&code=KITSY][&rate=20][&format=json]  (rate defaults to 20, or env PARTNER_COMMISSION_RATE)
 // For partners paid by hand (no Lemon Squeezy account): a partner shares

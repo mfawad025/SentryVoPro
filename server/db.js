@@ -216,6 +216,8 @@ async function initSchema() {
     -- When the customer confirmed at signup that their content is not
     -- adult content (SentryVo does not serve adult content).
     ALTER TABLE users ADD COLUMN IF NOT EXISTS content_attested_at TIMESTAMPTZ;
+    -- When the last results email (monthly summary, see results.js) went out.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_results_email_at TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_ends_at TIMESTAMPTZ;
 
     -- Public URLs of a client's own photos, searched with Google Lens to
@@ -978,6 +980,39 @@ async function getLeakSummary(userId) {
   };
 }
 
+// Numbers for the results email: what happened to this customer's links
+// since `sinceIso`, plus how many are still online now. Notices come from
+// the notice log; before the log existed only the last notice per link has
+// a date, so the larger of the two counts is used.
+async function getResultsStats(userId, sinceIso) {
+  const result = await pool.query(
+    `SELECT
+       (SELECT COUNT(*) FROM leaks WHERE user_id = $1 AND ${CLIENT_VISIBLE} AND found_at >= $2) AS found,
+       GREATEST(
+         (SELECT COUNT(*) FROM leak_notices n JOIN leaks l ON l.id = n.leak_id WHERE l.user_id = $1 AND n.sent_at >= $2),
+         (SELECT COUNT(*) FROM leaks WHERE user_id = $1 AND report_count > 0 AND reported_at >= $2)
+       ) AS notices,
+       (SELECT COUNT(*) FROM leaks WHERE user_id = $1 AND google_last_requested_at >= $2) AS google_requested,
+       (SELECT COUNT(*) FROM leaks WHERE user_id = $1 AND google_index_status = 'not_in_google' AND google_checked_at >= $2) AS not_in_google,
+       (SELECT COUNT(*) FROM leaks WHERE user_id = $1 AND status = 'removed' AND removed_at >= $2) AS removed,
+       (SELECT COUNT(*) FROM leaks WHERE user_id = $1 AND ${CLIENT_VISIBLE} AND status IN ('found', 'reported', 'manual_review')) AS still_online`,
+    [userId, sinceIso]
+  );
+  const r = result.rows[0];
+  return {
+    found: Number(r.found) || 0,
+    notices: Number(r.notices) || 0,
+    googleRequested: Number(r.google_requested) || 0,
+    notInGoogle: Number(r.not_in_google) || 0,
+    removed: Number(r.removed) || 0,
+    stillOnline: Number(r.still_online) || 0,
+  };
+}
+
+async function markResultsEmailSent(userId) {
+  await pool.query(`UPDATE users SET last_results_email_at = NOW() WHERE id = $1`, [userId]);
+}
+
 async function logReportSent(userId, newLeaksCount) {
   await pool.query(`INSERT INTO reports_sent (user_id, new_leaks_count) VALUES ($1, $2)`, [userId, newLeaksCount]);
 }
@@ -1216,6 +1251,8 @@ module.exports = {
   getLeakById,
   approveLeak,
   getReferredUsers,
+  getResultsStats,
+  markResultsEmailSent,
   addProspect,
   getProspect,
   listProspects,

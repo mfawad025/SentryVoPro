@@ -103,6 +103,8 @@ async function runScheduledCheck(source = 'cron') {
     // After the scans, so the digest includes anything they just found.
     await sendDailyDigestIfDue();
     // Approved outreach emails, follow-ups and old-prospect cleanup.
+    // Monthly results emails (results.js) that are due.
+    await require('./results').sendResultsEmailsIfDue().catch((err) => console.error('Results emails failed:', err.message));
     await require('./outreach').runOutreachJobs();
     return { scanned: results.length };
   } finally {

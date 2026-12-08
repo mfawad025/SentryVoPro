@@ -25,7 +25,7 @@ const db = require('./db');
 const fingerprint = require('./fingerprint');
 const { sendDailyReportEmail } = require('./emailReport');
 const { lookupHostingAndAbuseContacts, findSiteContactEmail, extractMediaLinksFromPage } = require('./hostLookup');
-const { GOOGLE_REMOVAL_TOOL_URL, isMajorPlatform, getOwnDomainFamilies, matchesAlias, isUnverifiedProfilePage, CUSTOMER_TYPES } = require('./constants');
+const { GOOGLE_REMOVAL_TOOL_URL, isMajorPlatform, getOwnDomainFamilies, matchesAlias, isUnverifiedProfilePage, CUSTOMER_TYPES, googleDelistUrl } = require('./constants');
 
 // Google does not offer a public API for third parties to submit copyright
 // removal requests — their "Remove content from Google" tool is a web form
@@ -676,7 +676,37 @@ async function requeueStaleReports(user) {
   return requeued;
 }
 
+// ---- Google removal tracking ----
+// Whether Google still lists a page: one Serper search for "site:host/path".
+// Returns 'in_google' or 'not_in_google', or null when the search failed, in
+// which case nothing is claimed either way.
+const GOOGLE_INDEX_CHECKS_PER_SCAN = Math.max(0, Number(process.env.GOOGLE_INDEX_CHECKS_PER_SCAN ?? 30));
+
+function normalizePageUrl(url) {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, '').toLowerCase()}${decodeURIComponent(u.pathname).replace(/\/+$/, '')}${u.search}`.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+async function googleIndexStatus(pageUrl) {
+  const target = normalizePageUrl(pageUrl);
+  if (!target) return null;
+  const u = new URL(pageUrl);
+  try {
+    const results = await searchGoogle(`site:${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`);
+    return results.some((r) => normalizePageUrl(r.url) === target) ? 'in_google' : 'not_in_google';
+  } catch (err) {
+    console.warn('Google index check failed:', err.message);
+    return null;
+  }
+}
+
 async function requeueStaleGoogleLinks(user) {
+  // Links put in the admin's digest a week ago but never requested from
+  // Google: back in the list (as before).
   const again = [];
   for (const leak of await db.getStaleDigestLeaks(user.id, REREPORT_AFTER_DAYS)) {
     if (await recheckLeak(leak)) {
@@ -684,6 +714,15 @@ async function requeueStaleGoogleLinks(user) {
     } else {
       again.push(leak.id);
     }
+  }
+  // Links whose removal was requested from Google a week ago: check whether
+  // Google still lists the page. Still listed and still online: back in the
+  // admin's Google list for another request. Not listed: nothing to do.
+  for (const leak of await db.getGoogleCheckDue(user.id, REREPORT_AFTER_DAYS, GOOGLE_INDEX_CHECKS_PER_SCAN)) {
+    const status = await googleIndexStatus(googleDelistUrl(leak) || leak.url);
+    if (!status) continue; // try again on the next scan
+    await db.setGoogleIndexStatus(leak.id, status);
+    if (status === 'in_google' && leak.status !== 'removed' && !(await recheckLeak(leak))) again.push(leak.id);
   }
   await db.requeueForDigest(again);
   return again.length;
@@ -1178,4 +1217,4 @@ if (require.main === module && process.argv.includes('--run-once')) {
     });
 }
 
-module.exports = { runDailyScanForUser, runDailyScanForAllUsers, sendReportIfDue, scanProspect, buildProductQueries, queriesForUser, scanIntervalHours, isScanDue, scanRunInfo, lastScanStats, GOOGLE_REMOVAL_TOOL_URL };
+module.exports = { runDailyScanForUser, runDailyScanForAllUsers, sendReportIfDue, scanProspect, buildProductQueries, queriesForUser, googleIndexStatus, scanIntervalHours, isScanDue, scanRunInfo, lastScanStats, GOOGLE_REMOVAL_TOOL_URL };

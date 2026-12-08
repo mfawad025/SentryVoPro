@@ -310,7 +310,18 @@ function cleanOfficialLinks(input) {
   return { links: links.slice(0, MAX_OFFICIAL_LINKS), invalid };
 }
 
+// ---- Google removal tracking: what the customer is shown ----
+// Never claims a page is out of Google unless the 7-day check found that.
+function googleStatusLabel(leak) {
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
+  if (leak.google_index_status === 'not_in_google' && leak.google_checked_at) return `Not in Google (checked ${day(leak.google_checked_at)})`;
+  if (leak.google_index_status === 'in_google' && leak.google_checked_at) return `Still in Google (checked ${day(leak.google_checked_at)})`;
+  if (leak.google_last_requested_at) return `Google removal requested (${day(leak.google_last_requested_at)})`;
+  return '';
+}
+
 module.exports = {
+  googleStatusLabel,
   cleanOfficialLinks,
   CUSTOMER_TYPES,
   cleanCustomerType,

@@ -126,6 +126,18 @@ async function initSchema() {
     -- When this leak's page was exported and submitted to Google's removal
     -- (delisting) form, so the next export only contains new links.
     ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_submitted_at TIMESTAMPTZ;
+    -- Google removal tracking. google_submitted_at is cleared by the weekly
+    -- repeat; these keep the history: when removal was last requested from
+    -- Google, how many times, and the last check (a Serper search, 7 days
+    -- after the request) of whether Google still lists the page:
+    -- google_index_status 'in_google' | 'not_in_google' (NULL = not checked).
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_last_requested_at TIMESTAMPTZ;
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_request_count INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_index_status TEXT;
+    ALTER TABLE leaks ADD COLUMN IF NOT EXISTS google_checked_at TIMESTAMPTZ;
+    -- Requests made before the history columns existed.
+    UPDATE leaks SET google_last_requested_at = google_submitted_at, google_request_count = GREATEST(google_request_count, 1)
+      WHERE google_submitted_at IS NOT NULL AND google_last_requested_at IS NULL;
 
     -- Perceptual hashes of a client's ORIGINAL photos (never the images
     -- themselves). Used to recognise re-uploads of the same photo.
@@ -762,7 +774,11 @@ async function getLeaksForGoogleDelist(userId, { includeSubmitted = false } = {}
 async function markGoogleSubmitted(userId, leakIds) {
   if (!leakIds.length) return 0;
   const result = await pool.query(
-    `UPDATE leaks SET google_submitted_at = NOW() WHERE user_id = $1 AND id = ANY($2::int[])`,
+    // A new request: remember its date and count, and forget the last
+    // index check (it was about the previous request).
+    `UPDATE leaks SET google_submitted_at = NOW(), google_last_requested_at = NOW(),
+       google_request_count = google_request_count + 1, google_index_status = NULL, google_checked_at = NULL
+     WHERE user_id = $1 AND id = ANY($2::int[])`,
     [userId, leakIds]
   );
   return result.rowCount;
@@ -828,10 +844,31 @@ async function getStaleDigestLeaks(userId, days, limit = 100) {
        AND admin_digest_sent_at IS NOT NULL
        AND admin_digest_sent_at < NOW() - make_interval(days => $2::int)
        AND (google_submitted_at IS NULL OR google_submitted_at < NOW() - make_interval(days => $2::int))
+       -- links already requested from Google are handled by the index check
+       AND google_last_requested_at IS NULL
      ORDER BY admin_digest_sent_at ASC LIMIT $3`,
     [userId, days, limit]
   );
   return result.rows;
+}
+
+// Links whose Google removal was requested `days` or more ago and that have
+// not been checked since (or were last checked `days` or more ago).
+async function getGoogleCheckDue(userId, days, limit = 30) {
+  const result = await pool.query(
+    `SELECT * FROM leaks
+     WHERE user_id = $1 AND status <> 'dismissed'
+       AND google_last_requested_at IS NOT NULL
+       AND google_last_requested_at < NOW() - make_interval(days => $2::int)
+       AND (google_checked_at IS NULL OR google_checked_at < NOW() - make_interval(days => $2::int))
+     ORDER BY google_checked_at ASC NULLS FIRST, google_last_requested_at ASC LIMIT $3`,
+    [userId, days, limit]
+  );
+  return result.rows;
+}
+
+async function setGoogleIndexStatus(leakId, status) {
+  await pool.query(`UPDATE leaks SET google_index_status = $1, google_checked_at = NOW() WHERE id = $2`, [status, leakId]);
 }
 
 async function requeueForDigest(leakIds) {
@@ -1141,6 +1178,8 @@ module.exports = {
   requeueLeak,
   getStaleDigestLeaks,
   requeueForDigest,
+  getGoogleCheckDue,
+  setGoogleIndexStatus,
   cleanSiteEmail,
   leakExists,
   insertLeak,

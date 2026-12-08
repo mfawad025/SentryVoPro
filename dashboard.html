@@ -147,8 +147,8 @@
         </div>
         <div style="overflow-x:auto;">
           <table class="dash-table">
-            <thead><tr><th>URL</th><th>Status</th><th>Found</th></tr></thead>
-            <tbody id="takedowns-rows"><tr><td colspan="3" style="color:var(--text-low);">Loading…</td></tr></tbody>
+            <thead><tr><th>URL</th><th>Status</th><th>Google</th><th>Found</th></tr></thead>
+            <tbody id="takedowns-rows"><tr><td colspan="4" style="color:var(--text-low);">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -336,9 +336,20 @@
       <tr>
         <td><a href="${escapeAttr(safeUrl(leak.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text-mid); word-break:break-all;">${escapeHtml(leak.url)}</a></td>
         <td>${statusBadgeHtml(leak.status)}</td>
+        <td style="font-size:.82rem; color:var(--text-mid);">${escapeHtml(googleStatusLabel(leak)) || '—'}</td>
         <td>${new Date(leak.found_at).toLocaleDateString()}</td>
       </tr>
-    `).join('') : `<tr><td colspan="3" style="color:var(--text-low);">No takedown activity yet.</td></tr>`;
+    `).join('') : `<tr><td colspan="4" style="color:var(--text-low);">No takedown activity yet.</td></tr>`;
+  }
+
+  // Same wording as googleStatusLabel in server/constants.js: a page is only
+  // called "Not in Google" when the 7-day check found it gone from Google.
+  function googleStatusLabel(leak) {
+    const day = (d) => new Date(d).toLocaleDateString();
+    if (leak.google_index_status === 'not_in_google' && leak.google_checked_at) return `Not in Google (checked ${day(leak.google_checked_at)})`;
+    if (leak.google_index_status === 'in_google' && leak.google_checked_at) return `Still in Google (checked ${day(leak.google_checked_at)})`;
+    if (leak.google_last_requested_at) return `Google removal requested (${day(leak.google_last_requested_at)})`;
+    return '';
   }
 
   function renderProfile(data) {

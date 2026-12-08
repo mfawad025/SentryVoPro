@@ -45,7 +45,7 @@
           <a id="google-form-link" href="#" target="_blank" rel="noopener" style="color:var(--rust);">Open Google's DMCA form</a>
         </p>
         <div id="batches"></div>
-        <button type="button" class="btn btn-primary btn-block" id="mark-submitted" style="margin-top:18px;">I've submitted all of these to Google</button>
+        <button type="button" class="btn btn-primary btn-block" id="mark-submitted" style="margin-top:18px;">I've requested removal of all these from Google</button>
         <p class="confirm-note" id="mark-status" style="min-height:1.2em; font-size:.82rem; margin-top:12px; text-align:center;"></p>
       </div>
     </div>
@@ -134,7 +134,7 @@
     const btn = this;
     const statusEl = document.getElementById('mark-status');
     if (!current || !current.leakIds.length) return;
-    if (!confirm('Only confirm if you have already submitted every batch on Google. Mark them as submitted?')) return;
+    if (!confirm('Only confirm if you have already submitted every batch on Google. Mark them as "Google removal requested"? The customer sees the request date, and 7 days later SentryVo checks whether Google still lists each page.')) return;
     btn.disabled = true;
     try {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/admin/google-delist/mark?key=${encodeURIComponent(keyOf())}`, {

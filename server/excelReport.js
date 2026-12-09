@@ -31,7 +31,7 @@ function sourceLabel(source) {
 function addLeaksSheet(workbook, title, leaks, extraColumns = []) {
   const sheet = workbook.addWorksheet(title);
   sheet.columns = [
-    { header: 'Alias / Keyword', key: 'alias', width: 22 },
+    { header: 'Name or product title', key: 'alias', width: 26 },
     { header: 'URL', key: 'url', width: 60 },
     { header: 'Source', key: 'source', width: 16 },
     { header: 'Status', key: 'status', width: 14 },
@@ -60,7 +60,7 @@ async function buildLeakExcelBuffer(user, leaks, summary) {
   // ---- Tab 1: All Leaks Found (complete, unfiltered list) ----
   const allSheet = workbook.addWorksheet('All Leaks Found');
   allSheet.columns = [
-    { header: 'Alias / Keyword', key: 'alias', width: 22 },
+    { header: 'Name or product title', key: 'alias', width: 26 },
     { header: 'URL', key: 'url', width: 60 },
     { header: 'Source', key: 'source', width: 16 },
     { header: 'Hosting Provider', key: 'hosting', width: 26 },

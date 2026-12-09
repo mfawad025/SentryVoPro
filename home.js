@@ -55,10 +55,10 @@
     const blips = [
       { a: 0.6, r: 0.72, s: 'found', t: 'reddit.com' },
       { a: 1.7, r: 0.48, s: 'sent', t: 't.me' },
-      { a: 2.6, r: 0.82, s: 'removed', t: 'pirate-tube.xyz' },
+      { a: 2.6, r: 0.82, s: 'removed', t: 'freecourse-site.xyz' },
       { a: 3.5, r: 0.36, s: 'found', t: 'google images' },
-      { a: 4.3, r: 0.64, s: 'sent', t: 'leakhub.cc' },
-      { a: 5.3, r: 0.55, s: 'removed', t: 'x.com' },
+      { a: 4.3, r: 0.64, s: 'sent', t: 'torrent-index.xyz' },
+      { a: 5.3, r: 0.55, s: 'removed', t: 'pdf-share.xyz' },
       { a: 5.85, r: 0.88, s: 'found', t: 'forum.vip' },
     ].map((b) => ({ ...b, glow: 0 }));
     const nextS = { found: 'sent', sent: 'removed', removed: 'found' };
@@ -150,11 +150,11 @@
   const qEl = document.getElementById('h-q'), resEl = document.getElementById('h-results'), leftCount = document.getElementById('h-left');
   if (resEl) {
     const DATA = [
-      { t: 'astro_domina | OnlyFans', u: 'onlyfans.com/astro_domina', own: true },
-      { t: 'astro_domina full leak pack (free download)', u: 'pirate-tube.xyz/leaks/astro-domina-full' },
-      { t: 'astro_domina leaked | Telegram channel', u: 't.me/leaked_creators/4829' },
-      { t: 'r/leaks: astro_domina new set', u: 'reddit.com/r/leaks/astro_domina' },
-      { t: 'astro_domina gallery – 214 photos', u: 'leakhub.cc/astro_domina/gallery' },
+      { t: 'Brand Kit Masterclass | Marlo Studio', u: 'marlostudio.com/brand-kit-masterclass', own: true },
+      { t: 'Brand Kit Masterclass – full course free download', u: 'freecourse-site.xyz/brand-kit-masterclass' },
+      { t: 'Brand Kit Masterclass mega link | Telegram', u: 't.me/freecourses_hub/4829' },
+      { t: 'Brand Kit Masterclass (2026) torrent', u: 'torrent-index.xyz/brand-kit-masterclass' },
+      { t: 'Brand Kit Masterclass workbook PDF', u: 'pdf-share.xyz/brand-kit-workbook' },
     ];
     const render = () => {
       resEl.innerHTML = DATA.map((d) => `<div class="h-res${d.own ? ' own' : ''}"><span class="t">${esc(d.t)}</span><span class="h-badge" data-s="${d.own ? 'removed' : 'found'}">${d.own ? 'Your page' : 'Leak found'}</span><span class="u">${esc(d.u)}</span><span class="h-stamp">Removed</span></div>`).join('');
@@ -166,7 +166,7 @@
         qEl.textContent = '';
         const rs = [...resEl.children];
         rs.forEach((r) => (r.style.opacity = 0));
-        for (const ch of '"astro_domina" leaked') { qEl.textContent += ch; await wait(55); }
+        for (const ch of '"Brand Kit Masterclass" free download') { qEl.textContent += ch; await wait(55); }
         for (const r of rs) { r.style.opacity = 1; await wait(130); }
         if (reduce) return;
         await wait(900);

@@ -335,7 +335,7 @@ function buildAdminDigestHtml(leaks, status = null, outreach = null, forms = nul
       <h3 style="margin:30px 0 0; padding-top:14px; border-top:2px solid #1A1530;">${esc(creator.name)} <span style="font-weight:normal; color:#666; font-size:.85rem;">(${esc(creator.email)})</span></h3>
       ${table(`Web links (${creator.web.length})`, 'Pages found in Google Search. Report each to Google for removal from search results.', webRows)}
       ${table(`Google Images links (${creator.images.length})`, 'Pictures found in Google Images or by reverse image search. Report each to Google; in the form choose Google Image Search.', imageRows)}
-      ${table(`Big platforms (${creator.platforms.length})`, 'Open each link first. If it really is her content, press Approve (the client then sees it) and report it on the platform with its copyright form. If not, press Not a leak.', platformRows)}
+      ${table(`Big platforms (${creator.platforms.length})`, 'Open each link first. If it really is the client's work, press Approve (the client then sees it) and report it on the platform with its copyright form. If not, press Not a leak.', platformRows)}
     `;
   }).join('');
 

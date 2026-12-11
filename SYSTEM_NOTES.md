@@ -216,3 +216,7 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - Public copy no longer says "leak". Customer-facing text uses "copy", "unauthorised copy" or "copied content" (homepage hero "Find copies daily.", badges "Copy found", timeline, FAQ, dashboard labels, free scan, blog titles and text).
 - Blog file names and URLs still contain "leak" on purpose so existing links and search rankings keep working.
 - Server code, database columns, API routes (/api/leaks, /api/leak-action) and admin-only screens keep the old names.
+
+## Dec 2026 — Paddle review prep
+- Every public page footer links Pricing, Terms, Privacy, Refunds and Contact (Paddle's domain review checks these are reachable).
+- Terms, refund and privacy now name Paddle.com as online reseller and Merchant of Record, using Paddle's standard wording.

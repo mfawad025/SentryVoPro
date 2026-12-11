@@ -256,7 +256,7 @@ function initFreeScan() {
 
       if (!data.results || !data.results.length) {
         resultsBox.innerHTML = `
-          <p style="color:var(--teal); font-size:.9rem; margin:0 0 4px;">No leak pages found in a quick scan of "${escapeHtml(alias)}".</p>
+          <p style="color:var(--teal); font-size:.9rem; margin:0 0 4px;">No unauthorised copies found in a quick scan of "${escapeHtml(alias)}".</p>
           <p style="color:var(--text-low); font-size:.78rem; margin:0;">This quick scan checks a few searches once. A plan scans every day, adds reverse image search, and sends takedown notices for you.</p>
           ${signupFormHtml()}`;
         wireSignup();
@@ -384,7 +384,7 @@ function initScanDemo() {
   const dotEl = (row) => row.querySelector('.dot');
   const badgeEl = (row) => row.querySelector('.badge');
 
-  const stageLabel = { found: 'Leak Found', sent: 'DMCA Sent', removed: 'Removed' };
+  const stageLabel = { found: 'Copy Found', sent: 'DMCA Sent', removed: 'Removed' };
 
   let tick = 0;
   setInterval(() => {

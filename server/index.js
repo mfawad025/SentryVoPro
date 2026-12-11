@@ -718,7 +718,7 @@ app.post('/api/dashboard/add-original-link', requireAuth, async (req, res) => {
     const links = officialLinksOrError(res, [url], { required: true });
     if (!links) return;
     await db.addOriginalLinks(req.user.id, links);
-    res.json({ ok: true, message: 'Added — this link will never be flagged as a leak going forward' });
+    res.json({ ok: true, message: 'Added — this link will never be flagged as a copy going forward' });
   } catch (err) {
     console.error('Add original link error:', err.message);
     res.status(500).json({ error: 'Could not add link' });

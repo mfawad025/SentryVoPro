@@ -76,7 +76,7 @@
       { a: 5.85, r: 0.88, s: 'found', t: 'forum.vip' },
     ].map((b) => ({ ...b, glow: 0 }));
     const nextS = { found: 'sent', sent: 'removed', removed: 'found' };
-    const labels = { found: 'Leak found', sent: 'DMCA sent', removed: 'Removed' };
+    const labels = { found: 'Copy found', sent: 'DMCA sent', removed: 'Removed' };
     const rows = [...document.querySelectorAll('#h-feed .h-feed-row')];
     const actEl = document.getElementById('h-actions');
     let actions = 1006;
@@ -171,7 +171,7 @@
       { t: 'Brand Kit Masterclass workbook PDF', u: 'pdf-share.xyz/brand-kit-workbook' },
     ];
     const render = () => {
-      resEl.innerHTML = DATA.map((d) => `<div class="h-res${d.own ? ' own' : ''}"><span class="t">${esc(d.t)}</span><span class="h-badge" data-s="${d.own ? 'removed' : 'found'}">${d.own ? 'Your page' : 'Leak found'}</span><span class="u">${esc(d.u)}</span><span class="h-stamp">Removed</span></div>`).join('');
+      resEl.innerHTML = DATA.map((d) => `<div class="h-res${d.own ? ' own' : ''}"><span class="t">${esc(d.t)}</span><span class="h-badge" data-s="${d.own ? 'removed' : 'found'}">${d.own ? 'Your page' : 'Copy found'}</span><span class="u">${esc(d.u)}</span><span class="h-stamp">Removed</span></div>`).join('');
     };
     const loop = async () => {
       for (;;) {

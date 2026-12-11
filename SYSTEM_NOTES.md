@@ -211,3 +211,8 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 ## Dec 2026 — Favicon refresh
 - Icon links on every page now end in `?v=2` so browsers drop the cached pink icon. Bump the number whenever the icon changes.
 - Added `favicon.ico` at the site root (16/32/48 px, from assets/logo-icon.png) for browsers and tools that ask for /favicon.ico, and `assets/apple-touch-icon.png` (180 px) for iPhone home screens.
+
+## Dec 2026 — Brand and e-commerce wording
+- Public copy no longer says "leak". Customer-facing text uses "copy", "unauthorised copy" or "copied content" (homepage hero "Find copies daily.", badges "Copy found", timeline, FAQ, dashboard labels, free scan, blog titles and text).
+- Blog file names and URLs still contain "leak" on purpose so existing links and search rankings keep working.
+- Server code, database columns, API routes (/api/leaks, /api/leak-action) and admin-only screens keep the old names.

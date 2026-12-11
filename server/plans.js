@@ -1,10 +1,15 @@
 /**
  * Plans and their limits — the one place to change prices and limits.
  *
- * Starter / Pro / Studio are the creator-protection plans (SPEC_CREATOR_PROTECTION.md,
- * Packages). The older Single / Multiple plans and the agency tiers stay for
- * existing customers with their behaviour unchanged (no product or name
- * limits). A field left null means "no limit".
+ * Two tracks (Dec 2026): Creator for one creator selling digital products
+ * (copyright protection only), and Brand Starter / Brand Growth for brands and
+ * online stores, which add fake account, counterfeit and marketplace reports
+ * done by our team (managedReports a month, tracked by the team, not the
+ * scanner). Enterprise is quote only.
+ *
+ * Starter / Pro / Studio (Phase 1), the older Single / Multiple plans and the
+ * agency tiers stay for existing customers with their behaviour unchanged.
+ * A field left null means "no limit".
  *
  *   products       product or course titles (aliases.kind = 'product')
  *   names          names, brand names and usernames (aliases.kind = 'name')
@@ -15,8 +20,31 @@
  *   reportDays     days between report emails (new links)
  *   resultsDays    days between results emails (results.js)
  *   brands         brands or creators covered (informational; see notes)
+ *   managedReports fake account / counterfeit reports a month by our team
  */
 const PLANS = {
+  creator: {
+    label: 'Creator', price: 50, selfServe: true, track: 'creator',
+    brands: 1, products: 15, names: 15, fingerprints: 500,
+    scanHours: 6, lensDays: 1, escalation: true, reportDays: 1, resultsDays: 7, managedReports: 0,
+  },
+  brand_starter: {
+    label: 'Brand Starter', price: 149, selfServe: true, track: 'brand',
+    brands: 1, products: 25, names: 25, fingerprints: 1000,
+    scanHours: 6, lensDays: 1, escalation: true, reportDays: 1, resultsDays: 30, managedReports: 20,
+  },
+  brand_growth: {
+    label: 'Brand Growth', price: 299, selfServe: true, track: 'brand',
+    brands: 3, products: 100, names: 60, fingerprints: 3000,
+    scanHours: 6, lensDays: 1, escalation: true, reportDays: 1, resultsDays: 14, managedReports: 60,
+  },
+  enterprise: {
+    label: 'Enterprise', price: null, selfServe: false, track: 'brand',
+    brands: null, products: null, names: null, fingerprints: 10000,
+    scanHours: 6, lensDays: 1, escalation: true, reportDays: 1, resultsDays: 7, managedReports: null,
+  },
+
+  // Phase 1 plans: existing customers keep them; no longer offered at sign-up.
   starter: {
     label: 'Starter', price: 19, selfServe: true,
     brands: 1, products: 3, names: 3, fingerprints: 50,
@@ -62,9 +90,11 @@ const PLANS = {
 };
 
 // The plans a new customer can choose at sign-up, in order.
-const SIGNUP_PLANS = ['starter', 'pro', 'studio'];
-// Plans the admin can give a client directly (Fiverr and similar).
-const ADMIN_PLANS = ['starter', 'pro', 'studio', 'single', 'multi'];
+const SIGNUP_PLANS = ['creator', 'brand_starter', 'brand_growth'];
+// Plans the admin can give a client directly (Fiverr, Upwork and similar).
+const ADMIN_PLANS = ['creator', 'brand_starter', 'brand_growth', 'enterprise', 'starter', 'pro', 'studio', 'single', 'multi'];
+// Upgrade path for the upgrade prompt (Phase 1 plans lead to the new ones).
+const UPGRADE_TO = { creator: 'brand_starter', brand_starter: 'brand_growth', starter: 'creator', pro: 'creator', studio: 'brand_starter' };
 
 // Environment overrides for the old plans' scan intervals (as before).
 function hoursFromEnv(name, fallback) {
@@ -86,8 +116,7 @@ function planLabel(key) {
 
 // The next plan up for an upgrade prompt (null if there is none).
 function upgradeFrom(key) {
-  const i = SIGNUP_PLANS.indexOf(key);
-  return i >= 0 && i < SIGNUP_PLANS.length - 1 ? SIGNUP_PLANS[i + 1] : null;
+  return UPGRADE_TO[key] || null;
 }
 
 // What a customer uses against their plan's limits.

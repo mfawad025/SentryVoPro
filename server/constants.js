@@ -268,6 +268,13 @@ const CUSTOMER_TYPES = {
     label: 'Other digital products (templates, presets, software)', productsExample: 'Lightroom Preset Pack, Notion Planner Template', namesExample: 'YourBrand, yourusername',
     searchTerms: ['free download', 'telegram', 'torrent', 'crack'], imageTerms: ['free download'],
   },
+  // Brands and online stores (physical or digital). The scanner looks for
+  // copies of their product photos and listings; fake accounts and
+  // counterfeits are reported by the team (plans.js managedReports).
+  brand_store: {
+    label: 'Brand or online store', productsExample: 'Linen Tote Bag, Vitamin C Serum', namesExample: 'YourBrand, yourstore',
+    searchTerms: ['free download', 'telegram', 'torrent'], imageTerms: ['free download'],
+  },
 };
 
 function cleanCustomerType(value) {
@@ -280,7 +287,7 @@ function customerTypeLabel(value) {
 }
 
 // Where the customer sells (stored in users.platforms, for reference only).
-const SELLING_PLATFORMS = ['Gumroad', 'Teachable', 'Kajabi', 'Udemy', 'Payhip', 'Etsy', 'Patreon', 'YouTube', 'Own website'];
+const SELLING_PLATFORMS = ['Gumroad', 'Teachable', 'Kajabi', 'Udemy', 'Payhip', 'Etsy', 'Patreon', 'YouTube', 'Own website', 'Shopify', 'Amazon', 'eBay'];
 
 // Up to 12 short platform names from the signup form (known ones or "Other").
 function cleanSellingPlatforms(list) {

@@ -198,3 +198,12 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - Quotes: "Get a quote" links go to contact.html?topic=brand. The contact form gains a topic menu plus brand, links and trademark fields; it still opens an email to support@sentryvo.com (no backend).
 - Fixed: `.home section{padding:0}` was overriding `.h-block` padding, so homepage sections had no vertical spacing. Now `.home .h-block` sets it.
 - Not done yet: terms of service don't describe the custom done-for-you service or the authorisation letter; sign-up has no brand/physical-products type.
+
+## Dec 2026 — New plans: Creator and brand plans (Option A)
+
+- plans.js: new sign-up plans `creator` ($50: 15 products, 15 names, 500 fingerprints, 6-hour scans, weekly results), `brand_starter` ($149: 1 brand, 25 products, 1,000 fingerprints, 20 team reports a month) and `brand_growth` ($299: 3 brands, 100 products, 3,000 fingerprints, 60 team reports a month). `enterprise` (from $600, quote) is admin-only. Starter, Pro and Studio stay for existing subscribers at their prices but are no longer offered at sign-up. Upgrade prompts: creator → brand_starter → brand_growth; starter/pro → creator; studio → brand_starter.
+- `managedReports` is the number of fake account / counterfeit reports our team files each month. The scanner doesn't use it; the team tracks it by hand for now.
+- New customer type `brand_store` ("Brand or online store") in constants.js and script.js; Shopify, Amazon and eBay added to the selling platforms.
+- Paddle: set `PADDLE_PRICE_CREATOR`, `PADDLE_PRICE_BRAND_STARTER` and `PADDLE_PRICE_BRAND_GROWTH` (env.example.txt).
+- Site: homepage pricing (four tickets in two tracks), pricing.html (four plans, comparison table, two new FAQs), register.html plan list, admin-add-client.html, success.html, terms.html (brand plans paragraph: authorisation letter, trademark, monthly report count; dated 11 December 2026), structured data offers.
+- Marketplace and social checks are done by the team, so the site says "checks" and "done by our team", not automated monitoring.

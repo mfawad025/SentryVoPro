@@ -27,7 +27,7 @@
  */
 const crypto = require('crypto');
 
-const PLAN_KEYS = ['starter', 'pro', 'studio', 'single', 'multi', 'agency_starter', 'agency_growth'];
+const PLAN_KEYS = ['creator', 'brand_starter', 'brand_growth', 'starter', 'pro', 'studio', 'single', 'multi', 'agency_starter', 'agency_growth'];
 // Signatures older than this are refused (replayed requests).
 const MAX_SIGNATURE_AGE_SECONDS = 5 * 60;
 

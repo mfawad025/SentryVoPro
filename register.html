@@ -51,9 +51,13 @@
             <div class="field">
               <label for="plan-select">Plan</label>
               <select id="plan-select" required>
-                <option value="starter">Starter — $19/month (3 products, 3 names, daily scans)</option>
-                <option value="pro" selected>Pro — $39/month (10 products, 10 names, scans every 6 hours)</option>
-                <option value="studio">Studio — $99/month (up to 5 brands, 50 products, 30 names)</option>
+                <optgroup label="For content creators">
+                  <option value="creator" selected>Creator — $50/month</option>
+                </optgroup>
+                <optgroup label="For brands and online stores">
+                  <option value="brand_starter">Brand Starter — $149/month</option>
+                  <option value="brand_growth">Brand Growth — $299/month</option>
+                </optgroup>
               </select>
               <p class="confirm-note" style="font-size:.78rem; margin-top:6px;"><a href="pricing.html" style="color:var(--rust);">Compare plans</a>. 14-day refund on your first payment; cancel any time.</p>
             </div>
@@ -64,6 +68,7 @@
                 <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="course_ebook" style="margin-right:6px;" required>Courses or ebooks</label>
                 <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="photo_art" style="margin-right:6px;">Photography or art</label>
                 <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="other_digital" style="margin-right:6px;">Other digital products (templates, presets, software)</label>
+                <label class="chip" style="cursor:pointer;"><input type="radio" name="customer-type" value="brand_store" style="margin-right:6px;">A brand or online store</label>
               </div>
             </div>
 
@@ -79,6 +84,9 @@
                 <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Patreon" class="sell-platform" style="margin-right:6px;">Patreon</label>
                 <label class="chip" style="cursor:pointer;"><input type="checkbox" value="YouTube" class="sell-platform" style="margin-right:6px;">YouTube</label>
                 <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Own website" class="sell-platform" style="margin-right:6px;">Own website</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Shopify" class="sell-platform" style="margin-right:6px;">Shopify</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="Amazon" class="sell-platform" style="margin-right:6px;">Amazon</label>
+                <label class="chip" style="cursor:pointer;"><input type="checkbox" value="eBay" class="sell-platform" style="margin-right:6px;">eBay</label>
                 <label class="chip" style="cursor:pointer;"><input type="checkbox" id="sell-other-checkbox" style="margin-right:6px;">Other</label>
               </div>
             </div>
@@ -196,7 +204,7 @@
     // Pre-select plan from ?plan= query param coming from pricing links
     const params = new URLSearchParams(window.location.search);
     const plan = params.get('plan');
-    if (planSelect && ['starter', 'pro', 'studio'].includes(plan)) planSelect.value = plan;
+    if (planSelect && ['creator', 'brand_starter', 'brand_growth'].includes(plan)) planSelect.value = plan;
   });
 </script>
 </body>

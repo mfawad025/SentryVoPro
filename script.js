@@ -103,6 +103,7 @@ window.SENTRYVO_CUSTOMER_TYPES = {
   course_ebook: { label: 'Courses or ebooks', productsExample: 'Photo Editing Masterclass, Lightroom Basics Ebook', namesExample: 'YourBrand, yourusername' },
   photo_art: { label: 'Photography or art', productsExample: 'Northern Lights Series, Wedding Preset Pack', namesExample: 'YourStudio, yourusername' },
   other_digital: { label: 'Other digital products (templates, presets, software)', productsExample: 'Lightroom Preset Pack, Notion Planner Template', namesExample: 'YourBrand, yourusername' },
+  brand_store: { label: 'Brand or online store', productsExample: 'Linen Tote Bag, Vitamin C Serum', namesExample: 'YourBrand, yourstore' },
 };
 
 // ---------------- Registration + Lemon Squeezy checkout flow ----------------
@@ -175,7 +176,7 @@ function initRegisterForm() {
       const resultPanel = document.getElementById('order-result');
       if (resultPanel) {
         document.getElementById('ref-code-value').textContent = 'Account created';
-        const planNames = { starter: 'Starter', pro: 'Pro', studio: 'Studio' };
+        const planNames = { creator: 'Creator', brand_starter: 'Brand Starter', brand_growth: 'Brand Growth', starter: 'Starter', pro: 'Pro', studio: 'Studio' };
         document.getElementById('order-summary').textContent = `${planNames[plan] || plan} plan — redirecting to secure checkout…`;
         resultPanel.classList.remove('hidden');
       }

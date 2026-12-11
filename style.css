@@ -3,38 +3,38 @@
    Design system: lilac porcelain, aubergine ink, rose signal
    ============================================================ */
 :root{
-  /* Lilac porcelain + aubergine ink + rose signal (2026 redesign) */
-  --paper:      #F4F2F8;   /* page background */
+  /* Cool porcelain + navy ink + cobalt signal (Dec 2026: brand-neutral, was lilac + rose) */
+  --paper:      #F3F5F9;   /* page background */
   --paper-2:    #FFFFFF;   /* raised surfaces */
-  --paper-3:    #EBE7F2;   /* tinted bands */
+  --paper-3:    #E8ECF3;   /* tinted bands */
 
-  --ink:        #1A1530;   /* headings */
-  --ink-2:      #5D5677;   /* secondary text */
+  --ink:        #0E1A2B;   /* headings */
+  --ink-2:      #4C5A6E;   /* secondary text */
 
   --glass:      rgba(255,255,255,0.72);
-  --glass-strong: rgba(244,242,248,0.86);
-  --glass-border: rgba(26,21,48,0.12);
-  --glass-border-soft: rgba(26,21,48,0.08);
+  --glass-strong: rgba(243,245,249,0.86);
+  --glass-border: rgba(14,26,43,0.12);
+  --glass-border-soft: rgba(14,26,43,0.08);
 
-  --line:       rgba(26,21,48,0.12);
-  --line-soft:  rgba(26,21,48,0.07);
+  --line:       rgba(14,26,43,0.12);
+  --line-soft:  rgba(14,26,43,0.07);
 
-  --rust:       #D82F74;   /* primary accent: rose signal */
-  --rust-dark:  #B8215F;
-  --rust-soft:  rgba(216,47,116,0.12);
+  --rust:       #2556E8;   /* primary accent: cobalt signal */
+  --rust-dark:  #1A43C2;
+  --rust-soft:  rgba(37,86,232,0.12);
   --on-rust:    #FFFFFF;
   --sage:       #0B8F7C;   /* removed / verified */
   --sage-dark:  #087363;
   --brass:      #C77A12;   /* DMCA sent */
 
-  --text-hi:    #1A1530;
-  --text-mid:   #5D5677;
-  --text-low:   #857E9E;
+  --text-hi:    #0E1A2B;
+  --text-mid:   #4C5A6E;
+  --text-low:   #6A778B;
 
-  --shadow:     rgba(26,21,48,0.10);
-  --night:      #1A1530;   /* always-dark panels (radar, case clock) */
-  --night-ink:  #EFEAF7;
-  --night-line: rgba(239,234,247,0.14);
+  --shadow:     rgba(14,26,43,0.10);
+  --night:      #0E1A2B;   /* always-dark panels (case clock, final band) */
+  --night-ink:  #EAF0F8;
+  --night-line: rgba(234,240,248,0.14);
 
   --font-head:  'Unbounded', 'Arial Black', system-ui, sans-serif;
   --font-body:  'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
@@ -45,16 +45,16 @@
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --paper:#110D1C; --paper-2:#1D1731; --paper-3:#18132A;
-    --ink:#EEEAF5; --ink-2:#A49CBD;
-    --glass:rgba(29,23,49,0.72); --glass-strong:rgba(17,13,28,0.86);
-    --glass-border:rgba(238,234,245,0.12); --glass-border-soft:rgba(238,234,245,0.08);
-    --line:rgba(238,234,245,0.12); --line-soft:rgba(238,234,245,0.07);
-    --rust:#FF5A9D; --rust-dark:#FF7AB1; --rust-soft:rgba(255,90,157,0.14); --on-rust:#1A0B14;
+    --paper:#0B1220; --paper-2:#141D30; --paper-3:#101828;
+    --ink:#EAF0F8; --ink-2:#9DABC0;
+    --glass:rgba(20,29,48,0.72); --glass-strong:rgba(11,18,32,0.86);
+    --glass-border:rgba(234,240,248,0.12); --glass-border-soft:rgba(234,240,248,0.08);
+    --line:rgba(234,240,248,0.12); --line-soft:rgba(234,240,248,0.07);
+    --rust:#6E95FF; --rust-dark:#93B0FF; --rust-soft:rgba(110,149,255,0.14); --on-rust:#0B1220;
     --sage:#2FCFB4; --sage-dark:#2FCFB4; --brass:#F2A33A;
-    --text-hi:#EEEAF5; --text-mid:#A49CBD; --text-low:#7E7698;
+    --text-hi:#EAF0F8; --text-mid:#9DABC0; --text-low:#7F8DA3;
     --shadow:rgba(0,0,0,0.4);
-    --night:#0B0814;
+    --night:#070C17;
     color-scheme: dark;
   }
 }
@@ -81,9 +81,9 @@ body::before{
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(600px circle at 12% 8%, rgba(216,47,116,0.08), transparent 60%),
-    radial-gradient(560px circle at 88% 18%, rgba(107,79,216,0.07), transparent 60%),
-    radial-gradient(600px circle at 82% 92%, rgba(216,47,116,0.06), transparent 60%);
+    radial-gradient(600px circle at 12% 8%, rgba(37,86,232,0.07), transparent 60%),
+    radial-gradient(560px circle at 88% 18%, rgba(11,143,124,0.05), transparent 60%),
+    radial-gradient(600px circle at 82% 92%, rgba(37,86,232,0.05), transparent 60%);
   pointer-events: none;
 }
 
@@ -228,7 +228,7 @@ p{ margin:0 0 1em; color:var(--text-mid); }
   background:var(--glass-strong); backdrop-filter: blur(var(--blur));
   border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; z-index:2;
 }
-.radar-ping{ position:absolute; width:12px; height:12px; border-radius:50%; background:var(--rust); box-shadow:0 0 0 6px rgba(216,47,116,.16); }
+.radar-ping{ position:absolute; width:12px; height:12px; border-radius:50%; background:var(--rust); box-shadow:0 0 0 6px rgba(37,86,232,.16); }
 .radar-ping.p1{ top:18%; left:65%; animation:ping 3.6s ease-in-out infinite; }
 .radar-ping.p2{ top:62%; left:22%; animation:ping 3.6s ease-in-out infinite 1.2s; }
 .radar-ping.p3{ top:70%; left:70%; animation:ping 3.6s ease-in-out infinite 2.4s; }
@@ -256,7 +256,7 @@ section{ padding:84px 0; }
 .demo-row .dot{ width:8px; height:8px; border-radius:50%; }
 .dot.found{ background:var(--rust); } .dot.sent{ background:var(--brass); } .dot.removed{ background:var(--sage); }
 .badge{ font-size:.72rem; font-family:var(--font-mono); padding:3px 9px; border-radius:20px; }
-.badge.found{ background:rgba(216,47,116,.12); color:var(--rust-dark); }
+.badge.found{ background:rgba(37,86,232,.12); color:var(--rust-dark); }
 .badge.sent{ background:rgba(199,122,18,.14); color:var(--brass); }
 .badge.removed{ background:rgba(11,143,124,.14); color:var(--sage-dark); }
 .demo-footer{ margin-top:16px; padding-top:16px; border-top:1px solid var(--line); font-size:.82rem; color:var(--text-low); display:flex; justify-content:space-between; }
@@ -269,7 +269,7 @@ section{ padding:84px 0; }
   padding:32px 28px; transition: transform .18s ease, box-shadow .18s ease;
 }
 .feature-card:hover{ transform:translateY(-3px); box-shadow:0 16px 44px var(--shadow); }
-.feature-card .icon{ width:44px; height:44px; border-radius:12px; background:rgba(216,47,116,.10); display:flex; align-items:center; justify-content:center; margin-bottom:18px; }
+.feature-card .icon{ width:44px; height:44px; border-radius:12px; background:rgba(37,86,232,.10); display:flex; align-items:center; justify-content:center; margin-bottom:18px; }
 .feature-card h3{ margin-bottom:10px; }
 .feature-card ul{ margin:14px 0 0; padding-left:1.1em; font-size:.9rem; color:var(--text-mid); }
 .feature-card li{ margin-bottom:.4em; }
@@ -302,7 +302,7 @@ section{ padding:84px 0; }
   border:1px solid var(--glass-border); border-radius:20px; box-shadow:0 12px 40px var(--shadow);
   padding:36px 32px; display:flex; flex-direction:column; position:relative;
 }
-.plan.featured{ border-color:var(--rust); box-shadow:0 16px 50px rgba(216,47,116,.14); }
+.plan.featured{ border-color:var(--rust); box-shadow:0 16px 50px rgba(37,86,232,.14); }
 .plan .ribbon{ position:absolute; top:-1px; right:24px; background:var(--rust); color:var(--on-rust); font-family:var(--font-body); font-size:.7rem; font-weight:700; padding:6px 14px; border-radius:0 0 10px 10px; }
 .plan .price{ font-family:var(--font-head); font-size:2.4rem; margin:10px 0 4px; font-weight:500; }
 .plan .price small{ font-size:.9rem; color:var(--text-low); font-weight:400; font-family:var(--font-body); }
@@ -376,7 +376,7 @@ section{ padding:84px 0; }
 .bank-row{ display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line-soft); font-size:.85rem; }
 .bank-row:last-child{ border-bottom:none; }
 .bank-row span:first-child{ color:var(--text-low); text-transform:uppercase; letter-spacing:.06em; font-size:.7rem; font-family:var(--font-mono); }
-.ref-code{ display:flex; margin-top:18px; padding:14px 16px; background:rgba(216,47,116,.08); border:1px solid var(--rust); border-radius:10px; font-family:var(--font-mono); font-size:.9rem; }
+.ref-code{ display:flex; margin-top:18px; padding:14px 16px; background:rgba(37,86,232,.08); border:1px solid var(--rust); border-radius:10px; font-family:var(--font-mono); font-size:.9rem; }
 
 /* ---------- Dashboard shell ---------- */
 .dash-shell{ display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
@@ -387,7 +387,7 @@ section{ padding:84px 0; }
 .dash-sidebar .logo{ margin-bottom:24px; padding:0 8px; }
 .dash-link{ display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; color:var(--text-mid); font-size:.92rem; font-weight:500; }
 .dash-link:hover{ background:var(--paper-3); color:var(--ink); }
-.dash-link.active{ background:rgba(216,47,116,.10); color:var(--rust-dark); }
+.dash-link.active{ background:rgba(37,86,232,.10); color:var(--rust-dark); }
 .dash-main{ padding:36px 40px; max-width:1200px; min-width:0; }
 .dash-topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; flex-wrap:wrap; gap:16px; }
 .dash-stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:36px; }
@@ -444,7 +444,7 @@ section{ padding:84px 0; }
   }
   .nav-links.open{ opacity:1; visibility:visible; transform:none; }
   /* Dims the page below the panel; tapping it closes the menu (script.js). */
-  .nav-links::after{ content:""; position:absolute; left:0; right:0; top:100%; height:100vh; background:rgba(26,21,48,.45); }
+  .nav-links::after{ content:""; position:absolute; left:0; right:0; top:100%; height:100vh; background:rgba(14,26,43,.45); }
   .nav-links a{
     display:flex; justify-content:space-between; align-items:center;
     padding:16px 4px; border-bottom:1px solid var(--line-soft);
@@ -483,3 +483,18 @@ section{ padding:84px 0; }
   .dash-main{ padding:24px 18px; }
   .plan{ padding:28px 22px; }
 }
+
+/* Custom brand-protection package (pricing page) */
+.plan-custom{ margin-top:24px; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto; gap:24px 40px; align-items:center; padding:32px; border-radius:20px; background:var(--night); color:var(--night-ink); }
+.plan-custom .eyebrow{ color:var(--night-ink); opacity:.8; }
+.plan-custom h3{ color:var(--night-ink); margin-top:10px; }
+.plan-custom .price{ color:var(--night-ink); font-family:var(--font-head); font-weight:700; font-size:2.2rem; margin-top:6px; }
+.plan-custom .price small{ font-size:.85rem; opacity:.7; font-weight:500; }
+.plan-custom p{ color:var(--night-ink); }
+.plan-custom .pc-sub{ margin-top:10px; font-size:.92rem; opacity:.8; max-width:46ch; }
+.plan-custom ul{ list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+.plan-custom li{ position:relative; padding-left:24px; font-size:.93rem; }
+.plan-custom li::before{ content:"✓"; position:absolute; left:0; color:#2FCFB4; font-weight:700; }
+.plan-custom .pc-cta{ display:grid; gap:10px; justify-items:start; }
+.plan-custom .pc-cta small{ font-size:.78rem; opacity:.7; max-width:26ch; }
+@media (max-width:980px){ .plan-custom{ grid-template-columns:1fr; padding:26px 22px; } }

@@ -52,9 +52,9 @@ function buildResultsEmail(user, stats, since) {
   const site = (process.env.SENTRYVO_SITE_URL || 'https://www.sentryvo.com').replace(/\/$/, '');
 
   const html = `
-  <div style="background:#F4F2F8;padding:28px;font-family:Arial,sans-serif;color:#1A1530;">
+  <div style="background:#F3F5F9;padding:28px;font-family:Arial,sans-serif;color:#0E1A2B;">
     <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;padding:28px;">
-      <h2 style="margin:0 0 4px;color:#D82F74;">Your SentryVo results</h2>
+      <h2 style="margin:0 0 4px;color:#2556E8;">Your SentryVo results</h2>
       <p style="margin:0 0 20px;color:#5D5677;font-size:14px;">Hi ${esc(user.name)}, here is what happened to your links from ${from} to ${to}.</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows.map(([label, n, note]) => `
         <tr><td style="padding:10px 0;border-bottom:1px solid #eee;vertical-align:top;"><strong>${esc(label)}</strong><br><span style="color:#857E9E;font-size:12px;">${esc(note)}</span></td>
@@ -67,7 +67,7 @@ function buildResultsEmail(user, stats, since) {
         <li>Pages that Google still lists are submitted for removal again.</li>
         <li>Each site, host and Google decide for themselves whether to act, so we can't promise every link will come down. You can see the status of every link in your dashboard.</li>
       </ul>
-      <p style="margin:24px 0 0;"><a href="${esc(site)}/dashboard.html" style="background:#D82F74;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;font-size:14px;">Open your dashboard</a></p>
+      <p style="margin:24px 0 0;"><a href="${esc(site)}/dashboard.html" style="background:#2556E8;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;font-size:14px;">Open your dashboard</a></p>
     </div>
   </div>`;
 

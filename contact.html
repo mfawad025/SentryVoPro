@@ -53,6 +53,29 @@
         <input type="email" id="c-email" required>
       </div>
       <div class="field">
+        <label for="c-topic">What do you need help with?</label>
+        <select id="c-topic">
+          <option value="general">A question about a plan or my account</option>
+          <option value="piracy">Piracy of my course, ebook or digital product</option>
+          <option value="images">Stolen photos, art or product images</option>
+          <option value="accounts">Fake accounts or impersonation</option>
+          <option value="counterfeit">Counterfeits or trademark misuse</option>
+          <option value="other">Something else</option>
+        </select>
+      </div>
+      <div class="field quote-only">
+        <label for="c-brand">Brand or product name</label>
+        <input type="text" id="c-brand">
+      </div>
+      <div class="field quote-only">
+        <label for="c-links">Links you've found (one per line, optional)</label>
+        <textarea id="c-links" rows="3"></textarea>
+      </div>
+      <div class="field quote-only" id="c-tm-field">
+        <label for="c-tm">Trademark registration number (needed for counterfeit reports)</label>
+        <input type="text" id="c-tm">
+      </div>
+      <div class="field">
         <label for="c-message">Message</label>
         <textarea id="c-message" rows="5" required></textarea>
       </div>
@@ -76,13 +99,39 @@
 
 <script src="script.js"></script>
 <script>
+  (function(){
+    const sel = document.getElementById('c-topic');
+    const params = new URLSearchParams(location.search);
+    if (params.get('topic') === 'brand') {
+      sel.value = 'accounts';
+      document.querySelector('.page-header h1').textContent = 'Get a quote for your brand';
+      document.querySelector('.page-header .lede').textContent = "Tell us what you've found. We'll reply with a fixed quote, monthly or for a one-off case. No payment needed now.";
+    }
+    function sync(){
+      const quote = sel.value === 'accounts' || sel.value === 'counterfeit';
+      document.querySelectorAll('.quote-only').forEach(function(el){ el.style.display = quote ? '' : 'none'; });
+      document.getElementById('c-tm-field').style.display = sel.value === 'counterfeit' ? '' : 'none';
+    }
+    sel.addEventListener('change', sync); sync();
+  })();
   document.getElementById('contact-form').addEventListener('submit', function(e){
     e.preventDefault();
     const name = document.getElementById('c-name').value.trim();
     const email = document.getElementById('c-email').value.trim();
     const message = document.getElementById('c-message').value.trim();
-    const subject = encodeURIComponent('New contact form message — ' + name);
-    const body = encodeURIComponent('Name: ' + name + '\nEmail: ' + email + '\n\nMessage:\n' + message);
+    const sel = document.getElementById('c-topic');
+    const quote = sel.value === 'accounts' || sel.value === 'counterfeit';
+    let text = 'Name: ' + name + '\nEmail: ' + email + '\nTopic: ' + sel.options[sel.selectedIndex].text;
+    if (quote) {
+      text += '\nBrand or product: ' + document.getElementById('c-brand').value.trim();
+      const tm = document.getElementById('c-tm').value.trim();
+      if (tm) text += '\nTrademark number: ' + tm;
+      const links = document.getElementById('c-links').value.trim();
+      if (links) text += '\n\nLinks found:\n' + links;
+    }
+    text += '\n\nMessage:\n' + message;
+    const subject = encodeURIComponent((quote ? 'Quote request — ' : 'New contact form message — ') + name);
+    const body = encodeURIComponent(text);
     window.location.href = 'mailto:support@sentryvo.com?subject=' + subject + '&body=' + body;
   });
 </script>

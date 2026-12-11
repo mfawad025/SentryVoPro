@@ -71,7 +71,7 @@ function buildNoticeEmail(user, { reasonKey, note }) {
     `SentryVo`,
   ];
   const text = lines.join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;color:#1A1530;max-width:560px;line-height:1.5;font-size:14px;">${lines
+  const html = `<div style="font-family:Arial,sans-serif;color:#0E1A2B;max-width:560px;line-height:1.5;font-size:14px;">${lines
     .map((l) => (l ? `<p style="margin:0 0 4px;">${esc(l).replace(esc(dash), `<a href="${esc(dash)}">${esc(dash)}</a>`)}</p>` : '<br>'))
     .join('')}</div>`;
   return { subject: `Your SentryVo service ends on ${date}`, text, html };

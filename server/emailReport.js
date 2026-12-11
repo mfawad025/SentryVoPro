@@ -269,7 +269,7 @@ function buildOutreachHtml(o) {
   const ready = b.contact_found || 0;
   return `
       <p style="margin:22px 0 4px; font-weight:bold;">Outreach</p>
-      <p style="margin:0; font-size:.85rem; color:#444;">${o.sentLast24h} email(s) sent in the last 24 hours (limit ${o.dailyLimit}) · ${b.sent || 0} waiting for a reply · ${b.replied || 0} replied · <strong>${b.signed_up || 0} signed up</strong> · ${b.opted_out || 0} opted out${ready ? ` · <strong style="color:#D82F74;">${ready} draft(s) to review</strong>` : ''}${b.dm_manually ? ` · ${b.dm_manually} to contact by DM` : ''}</p>`;
+      <p style="margin:0; font-size:.85rem; color:#444;">${o.sentLast24h} email(s) sent in the last 24 hours (limit ${o.dailyLimit}) · ${b.sent || 0} waiting for a reply · ${b.replied || 0} replied · <strong>${b.signed_up || 0} signed up</strong> · ${b.opted_out || 0} opted out${ready ? ` · <strong style="color:#2556E8;">${ready} draft(s) to review</strong>` : ''}${b.dm_manually ? ` · ${b.dm_manually} to contact by DM` : ''}</p>`;
 }
 
 // Escalation steps the admin has to submit by hand on a provider's web form
@@ -284,7 +284,7 @@ function buildEscalationFormsHtml(forms) {
       <p style="margin:0 0 6px; font-size:.8rem; color:#666;">These sites sit behind ${esc(provider)} and are still online after earlier notices. ${esc(provider)} only takes reports on its own form: submit the links there (it forwards them to the real host). The email notices continue to the domain registrar.</p>
       <table style="width:100%; border-collapse:collapse; font-size:.82rem;">${list.map((f) => `
         <tr><td style="${cell} word-break:break-all;">${esc(f.url)}<br><span style="color:#888; font-size:.78rem;">${esc(f.creator_name)} (${esc(f.creator_email)})</span></td>
-        <td style="${cell} white-space:nowrap; text-align:right;"><a href="${esc(f.escalation_form)}" style="color:#D82F74; font-weight:bold; text-decoration:none;">Open ${esc(provider)} form</a></td></tr>`).join('')}
+        <td style="${cell} white-space:nowrap; text-align:right;"><a href="${esc(f.escalation_form)}" style="color:#2556E8; font-weight:bold; text-decoration:none;">Open ${esc(provider)} form</a></td></tr>`).join('')}
       </table>`).join('');
 }
 
@@ -297,7 +297,7 @@ function buildAdminDigestHtml(leaks, status = null, outreach = null, forms = nul
   }
 
   const cell = 'padding:7px 10px; border-bottom:1px solid #eee; vertical-align:top;';
-  const link = (href, label, color = '#D82F74') => `<a href="${esc(href)}" style="color:${color}; font-weight:bold; text-decoration:none;">${label}</a>`;
+  const link = (href, label, color = '#2556E8') => `<a href="${esc(href)}" style="color:${color}; font-weight:bold; text-decoration:none;">${label}</a>`;
   // Report button, plus "Not a leak" (and "Approve" for big platforms) underneath.
   const action = (href, label, leak, approve = false) => `<td style="${cell} white-space:nowrap; text-align:right;">${href ? link(href, label) : '<span style="color:#888;">No known form</span>'}
         <br><span style="font-size:.78rem;">${approve ? `${link(leakActionUrl(leak.id, 'approve'), 'Approve', '#0B8F7C')} · ` : ''}${link(leakActionUrl(leak.id, 'dismiss'), 'Not a leak', '#888')}</span></td>`;
@@ -332,7 +332,7 @@ function buildAdminDigestHtml(leaks, status = null, outreach = null, forms = nul
     }).join('');
 
     return `
-      <h3 style="margin:30px 0 0; padding-top:14px; border-top:2px solid #1A1530;">${esc(creator.name)} <span style="font-weight:normal; color:#666; font-size:.85rem;">(${esc(creator.email)})</span></h3>
+      <h3 style="margin:30px 0 0; padding-top:14px; border-top:2px solid #0E1A2B;">${esc(creator.name)} <span style="font-weight:normal; color:#666; font-size:.85rem;">(${esc(creator.email)})</span></h3>
       ${table(`Web links (${creator.web.length})`, 'Pages found in Google Search. Report each to Google for removal from search results.', webRows)}
       ${table(`Google Images links (${creator.images.length})`, 'Pictures found in Google Images or by reverse image search. Report each to Google; in the form choose Google Image Search.', imageRows)}
       ${table(`Big platforms (${creator.platforms.length})`, 'Open each link first. If it really is the client\'s work, press Approve (the client then sees it) and report it on the platform with its copyright form. If not, press Not a leak.', platformRows)}
@@ -340,8 +340,8 @@ function buildAdminDigestHtml(leaks, status = null, outreach = null, forms = nul
   }).join('');
 
   return `
-    <div style="font-family:Arial,sans-serif; max-width:680px; margin:0 auto; color:#1A1530;">
-      <h2 style="color:#D82F74; margin-bottom:4px;">SentryVo · Daily summary</h2>
+    <div style="font-family:Arial,sans-serif; max-width:680px; margin:0 auto; color:#0E1A2B;">
+      <h2 style="color:#2556E8; margin-bottom:4px;">SentryVo · Daily summary</h2>
       ${status ? buildClientStatusHtml(status) : ''}
       ${buildOutreachHtml(outreach)}
       ${buildEscalationFormsHtml(forms)}

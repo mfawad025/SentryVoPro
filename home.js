@@ -40,9 +40,23 @@
   }
 
   // ---------------- Radar ----------------
-  const RADAR = { found: '#FF5A9D', sent: '#F2A33A', removed: '#2FCFB4', signal: '#FF5A9D' };
+  // Colours come from the page's CSS, so the radar matches light and dark themes
+  const RADAR = { found: '#2556E8', sent: '#C77A12', removed: '#0B8F7C', signal: '#2556E8', ring: '#0E1A2B', label: '#4C5A6E' };
+  const readColours = () => {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n, f) => (cs.getPropertyValue(n).trim() || f);
+    RADAR.found = RADAR.signal = v('--rust', RADAR.signal);
+    RADAR.sent = v('--brass', RADAR.sent);
+    RADAR.removed = v('--sage', RADAR.removed);
+    RADAR.ring = v('--ink', RADAR.ring);
+    RADAR.label = v('--text-mid', RADAR.label);
+  };
+  readColours();
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readColours);
   const hexA = (hex, a) => {
-    const n = parseInt(hex.replace('#', ''), 16);
+    let h = hex.replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const n = parseInt(h, 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   };
   const rc = document.getElementById('h-radar');
@@ -92,7 +106,7 @@
       last = now;
       const c = RS / 2, R = c - 6;
       rx.clearRect(0, 0, RS, RS);
-      rx.strokeStyle = 'rgba(239,234,247,.12)';
+      rx.strokeStyle = hexA(RADAR.ring, 0.12);
       rx.lineWidth = 1;
       [1, 0.75, 0.5, 0.25].forEach((k) => { rx.beginPath(); rx.arc(c, c, R * k, 0, 6.283); rx.stroke(); });
       rx.beginPath(); rx.moveTo(c - R, c); rx.lineTo(c + R, c); rx.moveTo(c, c - R); rx.lineTo(c, c + R); rx.stroke();
@@ -108,7 +122,7 @@
       for (let i = 0; i < 40; i++) {
         const a1 = sweep - 1.1 * (i / 40), a0 = sweep - 1.1 * ((i + 1) / 40);
         rx.beginPath(); rx.moveTo(c, c); rx.arc(c, c, R, a0, a1); rx.closePath();
-        rx.fillStyle = hexA(RADAR.signal, 0.22 * (1 - i / 40));
+        rx.fillStyle = hexA(RADAR.signal, 0.16 * (1 - i / 40));
         rx.fill();
       }
       rx.strokeStyle = hexA(RADAR.signal, 0.9);
@@ -128,7 +142,7 @@
         const x = c + Math.cos(ang) * R * b.r, y = c + Math.sin(ang) * R * b.r, col = RADAR[b.s];
         rx.fillStyle = hexA(col, 0.18 * b.glow); rx.beginPath(); rx.arc(x, y, 14 * b.glow + 4, 0, 6.283); rx.fill();
         rx.fillStyle = hexA(col, 0.4 + 0.6 * b.glow); rx.beginPath(); rx.arc(x, y, 3.5, 0, 6.283); rx.fill();
-        if (RS > 280) { rx.fillStyle = `rgba(239,234,247,${0.25 + 0.55 * b.glow})`; rx.fillText(b.t, x + 9, y + 3); }
+        if (RS > 280) { rx.fillStyle = hexA(RADAR.label, 0.45 + 0.55 * b.glow); rx.fillText(b.t, x + 9, y + 3); }
       });
       rx.fillStyle = RADAR.signal; rx.beginPath(); rx.arc(c, c, 4, 0, 6.283); rx.fill();
       if (running && !reduce) requestAnimationFrame(draw);

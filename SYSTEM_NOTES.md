@@ -189,3 +189,12 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - **Blog:** reviewed all 8 posts. Changed: blog-what-dmca-can-remove.html (meta, examples now courses/ebooks/photos/art, no tube sites/clips), blog-remove-from-google.html (product examples), blog-find-your-leaked-content.html (search examples now a course title with "free download", "pdf", "telegram", "torrent"), blog-leaked-content.html (no "stage name"), blog-protect-content.html (course platform settings instead of subscription platforms), blog-telegram-leaks.html; all CTAs say "under your product title or name". **New posts:** blog-course-ebook-piracy.html and blog-photographers-image-theft.html, listed first on blog.html and added to sitemap.xml.
 - **Server wording:** Excel column "Alias / Keyword" → "Name or product title"; admin digest "her content" → "the client's work". DMCA notice text unchanged (good-faith and ownership statements kept). Admin pages: prospects "Handle, brand or name", edit-aliases placeholder yourname.com/course.
 
+
+## Dec 2026 — Final website design: blue palette and brand protection
+
+- Colours: rose/lilac replaced with navy ink (#0E1A2B) and cobalt (#2556E8; dark mode #6E95FF) in style.css, home.css, agencies.html, admin-prospects.html and the server's HTML emails. The homepage radar is now a light card that reads its colours from the CSS variables. Logo, favicon and logo-icon.png recoloured to match.
+- Homepage: label "Brand & content protection"; new "What do you need protected?" section (#services) with four cards: two automated (piracy, image theft) and two done-for-you (fake accounts, counterfeits); platform ticker adds social sites and marketplaces; two new FAQs (trademark, custom package).
+- Pricing: Starter, Pro and Studio unchanged, plus a dark "Custom" brand protection card (from $199/month, or from $99 for a one-off case) on the homepage and pricing.html, with a Custom column in the comparison table. Prices are suggestions and can be changed in those two files.
+- Quotes: "Get a quote" links go to contact.html?topic=brand. The contact form gains a topic menu plus brand, links and trademark fields; it still opens an email to support@sentryvo.com (no backend).
+- Fixed: `.home section{padding:0}` was overriding `.h-block` padding, so homepage sections had no vertical spacing. Now `.home .h-block` sets it.
+- Not done yet: terms of service don't describe the custom done-for-you service or the authorisation letter; sign-up has no brand/physical-products type.

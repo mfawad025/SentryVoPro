@@ -869,9 +869,9 @@ app.post('/api/agency/add-creator', requireAuth, async (req, res) => {
 function leakActionPage(title, body) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtmlServer(title)} · SentryVo</title></head>
-<body style="margin:0;background:#F4F2F8;font-family:Arial,sans-serif;color:#1A1530">
+<body style="margin:0;background:#F3F5F9;font-family:Arial,sans-serif;color:#0E1A2B">
 <div style="max-width:560px;margin:40px auto;padding:28px;background:#fff;border-radius:14px;border:1px solid #e3dfeb">
-<h2 style="margin:0 0 14px;color:#D82F74">${escapeHtmlServer(title)}</h2>${body}</div></body></html>`;
+<h2 style="margin:0 0 14px;color:#2556E8">${escapeHtmlServer(title)}</h2>${body}</div></body></html>`;
 }
 
 function escapeHtmlServer(str) {
@@ -907,12 +907,12 @@ app.get('/api/leak-action', async (req, res) => {
     const done = leak.status === 'dismissed' ? '<p style="color:#888">This link is already marked as not a leak.</p>'
       : action === 'approve' && leak.approved_at ? '<p style="color:#888">This link is already approved.</p>' : '';
     res.send(leakActionPage(action === 'approve' ? 'Approve link' : 'Not a leak', `
-      <p style="word-break:break-all"><a href="${escapeHtmlServer(leak.url)}" target="_blank" rel="noopener noreferrer" style="color:#1A1530">${escapeHtmlServer(leak.url)}</a></p>
+      <p style="word-break:break-all"><a href="${escapeHtmlServer(leak.url)}" target="_blank" rel="noopener noreferrer" style="color:#0E1A2B">${escapeHtmlServer(leak.url)}</a></p>
       <p style="color:#5D5677;font-size:.9rem">Client: ${escapeHtmlServer(user ? `${user.name} (${user.email})` : `#${leak.user_id}`)}</p>
       ${done || `<p>${what}</p>
       <form method="post" action="/api/leak-action">
         <input type="hidden" name="id" value="${id}"><input type="hidden" name="a" value="${action}"><input type="hidden" name="t" value="${escapeHtmlServer(req.query.t)}">
-        <button style="background:${action === 'approve' ? '#0B8F7C' : '#D82F74'};color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:1rem;font-weight:bold;cursor:pointer">${action === 'approve' ? 'Yes, approve' : 'Yes, not a leak'}</button>
+        <button style="background:${action === 'approve' ? '#0B8F7C' : '#2556E8'};color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:1rem;font-weight:bold;cursor:pointer">${action === 'approve' ? 'Yes, approve' : 'Yes, not a leak'}</button>
       </form>`}`));
   } catch (err) {
     console.error('Leak action page failed:', err.message);
@@ -1884,7 +1884,7 @@ app.get('/api/outreach/opt-out', (req, res) => {
   }
   res.send(leakActionPage('Unsubscribe', `<p>Stop all emails from SentryVo to <strong>${escapeHtmlServer(email)}</strong>?</p>
     <form method="post" action="/api/outreach/opt-out?e=${encodeURIComponent(email)}&amp;t=${escapeHtmlServer(req.query.t)}">
-      <button style="background:#D82F74;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:1rem;font-weight:bold;cursor:pointer">Unsubscribe</button>
+      <button style="background:#2556E8;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:1rem;font-weight:bold;cursor:pointer">Unsubscribe</button>
     </form>`));
 });
 
@@ -1976,7 +1976,7 @@ app.get('/api/admin/referrals', async (req, res) => {
     const sections = list.map((p) => `
       <h2 style="margin:34px 0 4px">Code: ${escapeHtmlServer(p.code)}</h2>
       <p style="margin:0 0 4px;color:#5D5677">Partner link: <strong>https://www.sentryvo.com/?aff=${escapeHtmlServer(p.code)}</strong></p>
-      <p style="margin:0 0 10px">${p.signups} sign-up(s) · <strong>${p.payingNow} paying now</strong> · $${p.monthlyRevenue}/month at regular prices${p.commission !== null ? ` · <strong style="color:#D82F74">commission this month at ${rate}%: $${p.commission.toFixed(2)}</strong>` : ''}</p>
+      <p style="margin:0 0 10px">${p.signups} sign-up(s) · <strong>${p.payingNow} paying now</strong> · $${p.monthlyRevenue}/month at regular prices${p.commission !== null ? ` · <strong style="color:#2556E8">commission this month at ${rate}%: $${p.commission.toFixed(2)}</strong>` : ''}</p>
       <table style="width:100%;border-collapse:collapse;font-size:.9rem">
         <tr style="text-align:left;color:#857E9E;font-size:.78rem"><th style="padding:6px 8px">Client</th><th style="padding:6px 8px">Plan</th><th style="padding:6px 8px">Status</th><th style="padding:6px 8px">Signed up</th><th style="padding:6px 8px">Months</th><th style="padding:6px 8px">Price/month</th></tr>
         ${p.clients.map((c) => `<tr style="border-top:1px solid #eee">
@@ -1988,9 +1988,9 @@ app.get('/api/admin/referrals', async (req, res) => {
 
     res.set('Cache-Control', 'no-store').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Partner referrals · SentryVo</title></head>
-<body style="margin:0;background:#F4F2F8;font-family:Arial,sans-serif;color:#1A1530">
+<body style="margin:0;background:#F3F5F9;font-family:Arial,sans-serif;color:#0E1A2B">
 <div style="max-width:900px;margin:30px auto;padding:28px;background:#fff;border-radius:14px;border:1px solid #e3dfeb;overflow-x:auto">
-<h1 style="margin:0 0 6px;color:#D82F74;font-size:1.5rem">Partner referrals</h1>
+<h1 style="margin:0 0 6px;color:#2556E8;font-size:1.5rem">Partner referrals</h1>
 <p style="margin:0;color:#5D5677;font-size:.9rem">Clients who signed up through a partner link. "Months" counts from the sign-up date. ${rate ? `Commission uses ${rate}% of each paying client's regular monthly price (the discounted first month is not taken into account).` : 'Add <code>&amp;rate=30</code> to the address to work out a commission at another percentage.'} Add <code>&amp;code=CODE</code> to show one partner only.</p>
 ${sections || '<p style="margin-top:24px">No sign-ups with a partner code yet.</p>'}
 </div></body></html>`);

@@ -207,3 +207,7 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - Paddle: set `PADDLE_PRICE_CREATOR`, `PADDLE_PRICE_BRAND_STARTER` and `PADDLE_PRICE_BRAND_GROWTH` (env.example.txt).
 - Site: homepage pricing (four tickets in two tracks), pricing.html (four plans, comparison table, two new FAQs), register.html plan list, admin-add-client.html, success.html, terms.html (brand plans paragraph: authorisation letter, trademark, monthly report count; dated 11 December 2026), structured data offers.
 - Marketplace and social checks are done by the team, so the site says "checks" and "done by our team", not automated monitoring.
+
+## Dec 2026 — Favicon refresh
+- Icon links on every page now end in `?v=2` so browsers drop the cached pink icon. Bump the number whenever the icon changes.
+- Added `favicon.ico` at the site root (16/32/48 px, from assets/logo-icon.png) for browsers and tools that ask for /favicon.ico, and `assets/apple-touch-icon.png` (180 px) for iPhone home screens.

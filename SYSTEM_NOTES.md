@@ -220,3 +220,8 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 ## Dec 2026 — Paddle review prep
 - Every public page footer links Pricing, Terms, Privacy, Refunds and Contact (Paddle's domain review checks these are reachable).
 - Terms, refund and privacy now name Paddle.com as online reseller and Merchant of Record, using Paddle's standard wording.
+
+## Dec 2026 — Creator-only online checkout (Paddle appeal)
+- Paddle declined the domain review (Acceptable Use Policy). To appeal, only the automated Creator plan is sold through online checkout: `SIGNUP_PLANS = ['creator']`.
+- Brand Starter / Brand Growth buttons now go to `contact.html?topic=brand&plan=…`, which prefills the request. register.html?plan=brand_* redirects there. The admin adds brand clients on admin-add-client.html and bills them by invoice (e.g. Payoneer).
+- Removed "legal follow-up" and "case calls" wording. Terms, refund and privacy say Paddle handles online Creator orders only; invoiced brand plans are refunded directly.

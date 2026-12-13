@@ -107,6 +107,14 @@
       sel.value = 'accounts';
       document.querySelector('.page-header h1').textContent = 'Get a quote for your brand';
       document.querySelector('.page-header .lede').textContent = "Tell us what you've found. We'll reply with a fixed quote, monthly or for a one-off case. No payment needed now.";
+      const planNames = { brand_starter: 'Brand Starter ($149/month)', brand_growth: 'Brand Growth ($299/month)' };
+      const p = planNames[params.get('plan')];
+      if (p) {
+        document.querySelector('.page-header h1').textContent = 'Start your ' + p.split(' (')[0] + ' plan';
+        document.querySelector('.page-header .lede').textContent = "Tell us about your brand and what you've found. We'll confirm the setup and send an invoice. No payment needed now.";
+        const m = document.getElementById('c-message');
+        if (m && !m.value) m.value = "I'd like to start the " + p + ' plan.';
+      }
     }
     function sync(){
       const quote = sel.value === 'accounts' || sel.value === 'counterfeit';

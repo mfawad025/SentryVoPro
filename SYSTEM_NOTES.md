@@ -225,3 +225,10 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - Paddle declined the domain review (Acceptable Use Policy). To appeal, only the automated Creator plan is sold through online checkout: `SIGNUP_PLANS = ['creator']`.
 - Brand Starter / Brand Growth buttons now go to `contact.html?topic=brand&plan=…`, which prefills the request. register.html?plan=brand_* redirects there. The admin adds brand clients on admin-add-client.html and bills them by invoice (e.g. Payoneer).
 - Removed "legal follow-up" and "case calls" wording. Terms, refund and privacy say Paddle handles online Creator orders only; invoiced brand plans are refunded directly.
+
+## Dec 2026 — Polar payments
+- Paddle declined the account; Polar (polar.sh) approved it. New checkouts use Polar by default (`BILLING_PROVIDER` unset or `polar`). Code: server/polar.js, registered in billing.js.
+- Checkout: POST /v1/checkouts/ with the plan's product (`POLAR_PRODUCT_<PLAN>`), our checkout ref in `metadata.user_id` and `external_customer_id`, the buyer's email and name. The buyer goes straight to Polar's hosted checkout; success URL defaults to success.html.
+- Webhook: /api/polar/webhook (format Raw), events order.paid + subscription.*. Standard Webhooks signature, HMAC keyed with the secret's UTF-8 bytes. order.paid activates; subscription events set status (cancel at period end keeps it active until current_period_end; canceled/unpaid → expired; incomplete is ignored).
+- Render settings: POLAR_ACCESS_TOKEN, POLAR_WEBHOOK_SECRET, POLAR_PRODUCT_CREATOR (and BRAND_* if sold online), optional POLAR_PORTAL_URL, POLAR_ENVIRONMENT, POLAR_ALLOW_SANDBOX.
+- Terms, refund and privacy name Polar (Polar Software, Inc.) as Merchant of Record. checkout.html is the old Paddle page and is no longer used.

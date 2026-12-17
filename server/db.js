@@ -307,7 +307,7 @@ async function initSchema() {
     -- uses the server's own results, never ones sent by the browser), and
     -- when a prospect gave consent to be contacted.
     -- Who bills this account (billing.js): NULL = Lemon Squeezy (every
-    -- account from before the payment module), or 'paddle'. The ls_*
+    -- account from before the payment module), 'paddle' or 'polar'. The ls_*
     -- subscription columns hold that provider's subscription id and status.
     ALTER TABLE users ADD COLUMN IF NOT EXISTS billing_provider TEXT;
 

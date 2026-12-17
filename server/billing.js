@@ -2,7 +2,7 @@
  * Billing: one interface in front of the payment providers, so the
  * provider can change without touching the rest of the app.
  *
- * Each provider module (lemonsqueezy.js, paddle.js) exports:
+ * Each provider module (lemonsqueezy.js, paddle.js, polar.js) exports:
  *   name, label
  *   hasCheckout(planKey)                 -> is a checkout set up for this plan
  *   createCheckout(planKey, {userId, name, email, referralCode}) -> Promise<url>
@@ -10,8 +10,9 @@
  *   parseWebhook(rawBody)                -> neutral event (see lemonsqueezy.js parseWebhook)
  *   allowTestMode()                      -> whether test payments may activate accounts
  *
- * New checkouts use BILLING_PROVIDER ('paddle' by default; Lemon Squeezy
- * suspended the store, so 'lemonsqueezy' would only fail). Webhooks from BOTH providers are always handled (each has its
+ * New checkouts use BILLING_PROVIDER ('polar' by default; Lemon Squeezy
+ * suspended the store and Paddle declined the account, so those two would
+ * only fail). Webhooks from BOTH providers are always handled (each has its
  * own URL), so existing Lemon Squeezy subscribers keep working while new
  * customers pay through Paddle. users.billing_provider records who bills
  * each account (NULL = Lemon Squeezy, every account from before this).
@@ -25,13 +26,14 @@ const db = require('./db');
 const PROVIDERS = {
   lemonsqueezy: require('./lemonsqueezy'),
   paddle: require('./paddle'),
+  polar: require('./polar'),
 };
 
-// Paddle by default: the Lemon Squeezy store is suspended, so it takes no
-// new checkouts. Its webhook stays (old subscribers' events are still applied).
+// Polar by default: the Lemon Squeezy store is suspended and Paddle declined
+// the account, so neither takes new checkouts. Their webhooks stay.
 function providerName() {
-  const name = String(process.env.BILLING_PROVIDER || 'paddle').toLowerCase();
-  return PROVIDERS[name] ? name : 'paddle';
+  const name = String(process.env.BILLING_PROVIDER || 'polar').toLowerCase();
+  return PROVIDERS[name] ? name : 'polar';
 }
 
 // Whether the current provider can take a payment for this plan now.

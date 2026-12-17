@@ -5,7 +5,7 @@
  *    where they sell, the names and product titles to monitor, and links
  *    to the CUSTOMER'S OWN official pages (proof of ownership — never the
  *    infringing link), then redirects to the hosted checkout.
- * 2. Payment webhooks (billing.js: Lemon Squeezy, Paddle) — activate the
+ * 2. Payment webhooks (billing.js: Lemon Squeezy, Paddle, Polar) — activate the
  *    account once payment succeeds.
  * 3. Real login sessions — a random token stored in the `sessions` table,
  *    set as an httpOnly cookie. Not a JWT — this is intentionally
@@ -19,9 +19,9 @@
  * IMPORTANT — before going live:
  *   - Set DATABASE_URL to your Neon (or other Postgres) connection string.
  *   - Billing: see billing.js. BILLING_PROVIDER picks the provider for
- *     new checkouts (lemonsqueezy, the default, or paddle); the settings
- *     for each are in lemonsqueezy.js and paddle.js. Webhook URLs:
- *     /api/lemonsqueezy/webhook and /api/paddle/webhook.
+ *     new checkouts (polar, the default; paddle; lemonsqueezy); the settings
+ *     for each are in polar.js, paddle.js and lemonsqueezy.js. Webhook URLs:
+ *     /api/polar/webhook, /api/paddle/webhook, /api/lemonsqueezy/webhook.
  */
 
 require('dotenv').config();
@@ -72,6 +72,7 @@ function billingWebhook(providerKey) {
 }
 app.post('/api/lemonsqueezy/webhook', express.raw({ type: 'application/json' }), billingWebhook('lemonsqueezy'));
 app.post('/api/paddle/webhook', express.raw({ type: 'application/json' }), billingWebhook('paddle'));
+app.post('/api/polar/webhook', express.raw({ type: 'application/json' }), billingWebhook('polar'));
 
 // ---------------- Content fingerprints (admin) ----------------
 // Usage: POST https://api.sentryvo.com/api/admin/fingerprint/add?key=ADMIN_KEY&userId=ID
@@ -1696,7 +1697,9 @@ app.post('/api/admin/end-service', async (req, res) => {
       endsAt: out.user.ending_at,
       noticeSent: out.noticeSent,
       noticeError: out.noticeError,
-      reminder: user.billing_provider === 'paddle'
+      reminder: user.billing_provider === 'polar'
+        ? "Cancel this customer's subscription in Polar so it ends by this date and they are not charged again."
+        : user.billing_provider === 'paddle'
         ? "Cancel this customer's subscription in Paddle so it ends by this date and they are not charged again."
         : 'This customer was billed through Lemon Squeezy (store suspended): check that no further payment can be taken.',
     });

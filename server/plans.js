@@ -90,9 +90,9 @@ const PLANS = {
 };
 
 // The plans a new customer can choose at sign-up, in order.
-// Only Creator is sold through the online checkout. Brand plans are set up by
-// the admin (add-client page) and billed by invoice.
-const SIGNUP_PLANS = ['creator'];
+// All three are sold through the online checkout (Polar). Enterprise is
+// quoted and set up by the admin on the add-client page.
+const SIGNUP_PLANS = ['creator', 'brand_starter', 'brand_growth'];
 // Plans the admin can give a client directly (Fiverr, Upwork and similar).
 const ADMIN_PLANS = ['creator', 'brand_starter', 'brand_growth', 'enterprise', 'starter', 'pro', 'studio', 'single', 'multi'];
 // Upgrade path for the upgrade prompt (Phase 1 plans lead to the new ones).

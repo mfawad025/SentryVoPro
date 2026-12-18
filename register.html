@@ -52,9 +52,15 @@
             <div class="field">
               <label for="plan-select">Plan</label>
               <select id="plan-select" required>
-                <option value="creator" selected>Creator — $50/month</option>
+                <optgroup label="For content creators">
+                  <option value="creator" selected>Creator — $50/month</option>
+                </optgroup>
+                <optgroup label="For brands and online stores">
+                  <option value="brand_starter">Brand Starter — $149/month</option>
+                  <option value="brand_growth">Brand Growth — $299/month</option>
+                </optgroup>
               </select>
-              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Brand or online store? <a href="contact.html?topic=brand" style="color:var(--rust);">Brand plans are set up with us directly</a>. 14-day refund on your first payment; cancel any time.</p>
+              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;"><a href="pricing.html" style="color:var(--rust);">Compare plans</a>. Need more than Brand Growth? <a href="contact.html?topic=brand" style="color:var(--rust);">Ask about Enterprise</a>. 14-day refund on your first payment; cancel any time.</p>
             </div>
 
             <div class="field" id="customer-type-field">
@@ -200,8 +206,7 @@
     // Pre-select plan from ?plan= query param coming from pricing links
     const params = new URLSearchParams(window.location.search);
     const plan = params.get('plan');
-    if (['brand_starter', 'brand_growth'].includes(plan)) { location.replace('contact.html?topic=brand&plan=' + plan); return; }
-    if (planSelect && plan === 'creator') planSelect.value = plan;
+    if (planSelect && ['creator', 'brand_starter', 'brand_growth'].includes(plan)) planSelect.value = plan;
   });
 </script>
 </body>

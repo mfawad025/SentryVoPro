@@ -72,13 +72,19 @@ async function createCheckout(planKey, { userId, name = null, email = null, refe
 
 // Standard Webhooks signature check.
 function verifyWebhook(rawBody, headers, now = Date.now()) {
-  const secret = process.env.POLAR_WEBHOOK_SECRET;
+  // Trimmed: a space or line break pasted with the secret would break every check.
+  const secret = String(process.env.POLAR_WEBHOOK_SECRET || '').trim();
   const id = headers['webhook-id'];
   const ts = headers['webhook-timestamp'];
   const sigHeader = headers['webhook-signature'];
-  if (!secret || !id || !ts || !sigHeader) return false;
+  // Each refusal logs why (never the secret), so a 401 can be diagnosed from the logs.
+  const refuse = (why) => { console.warn(`Polar webhook refused: ${why}`); return false; };
+  if (!secret) return refuse('POLAR_WEBHOOK_SECRET is not set on the server');
+  if (!id || !ts || !sigHeader) return refuse('the request has no webhook-id / webhook-timestamp / webhook-signature headers (not sent by Polar?)');
   const tsNum = Number(ts);
-  if (!Number.isFinite(tsNum) || Math.abs(now / 1000 - tsNum) > MAX_SIGNATURE_AGE_SECONDS) return false;
+  if (!Number.isFinite(tsNum)) return refuse(`webhook-timestamp is not a number: ${String(ts).slice(0, 20)}`);
+  const age = Math.round(now / 1000 - tsNum);
+  if (Math.abs(age) > MAX_SIGNATURE_AGE_SECONDS) return refuse(`the signature is ${age} seconds old (limit ${MAX_SIGNATURE_AGE_SECONDS}); the server clock or a delayed redelivery`);
 
   // Same keys as Polar's own SDK (validateEvent): the secret's UTF-8 bytes,
   // and also the secret base64-decoded (after an optional "whsec_" prefix)
@@ -101,7 +107,9 @@ function verifyWebhook(rawBody, headers, now = Date.now()) {
     const expected = crypto.createHmac('sha256', key).update(signed).digest();
     if (given.some((g) => crypto.timingSafeEqual(g, expected))) return true;
   }
-  return false;
+  const shape = secret.startsWith('polar_') ? 'starts with "polar_"' : secret.startsWith('whsec_') ? 'starts with "whsec_"' : 'has no known prefix';
+  return refuse(`signature does not match POLAR_WEBHOOK_SECRET (the secret on the server is ${secret.length} characters and ${shape}). `
+    + `Copy the secret of THIS webhook endpoint again (the sandbox and live accounts each have their own) and paste it exactly.`);
 }
 
 // Polar subscription status -> account status. A cancellation at period

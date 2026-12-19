@@ -80,19 +80,26 @@ function verifyWebhook(rawBody, headers, now = Date.now()) {
   const tsNum = Number(ts);
   if (!Number.isFinite(tsNum) || Math.abs(now / 1000 - tsNum) > MAX_SIGNATURE_AGE_SECONDS) return false;
 
-  // Polar keys the HMAC with the secret's own bytes. A secret given in the
-  // generic "whsec_<base64>" form is also accepted.
+  // Same keys as Polar's own SDK (validateEvent): the secret's UTF-8 bytes,
+  // and also the secret base64-decoded (after an optional "whsec_" prefix)
+  // when it decodes to something else.
   const keys = [Buffer.from(secret, 'utf8')];
-  if (secret.startsWith('whsec_')) keys.push(Buffer.from(secret.slice(6), 'base64'));
+  const remainder = secret.startsWith('whsec_') ? secret.slice(6) : secret;
+  if (/^[A-Za-z0-9+/_-]+=*$/.test(remainder)) {
+    const decoded = Buffer.from(remainder.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (decoded.length > 0 && !decoded.equals(keys[0])) keys.push(decoded);
+  }
 
+  // Compare the decoded signature bytes, as the SDK does.
   const given = String(sigHeader).split(' ')
     .map((s) => s.split(','))
     .filter(([v, sig]) => v === 'v1' && sig)
-    .map(([, sig]) => Buffer.from(sig, 'utf8'));
+    .map(([, sig]) => Buffer.from(sig, 'base64'))
+    .filter((b) => b.length === 32);
+  const signed = Buffer.concat([Buffer.from(`${id}.${Math.floor(tsNum)}.`, 'utf8'), Buffer.from(rawBody)]);
   for (const key of keys) {
-    const expected = Buffer.from(
-      crypto.createHmac('sha256', key).update(`${id}.${ts}.`).update(rawBody).digest('base64'), 'utf8');
-    if (given.some((g) => g.length === expected.length && crypto.timingSafeEqual(g, expected))) return true;
+    const expected = crypto.createHmac('sha256', key).update(signed).digest();
+    if (given.some((g) => crypto.timingSafeEqual(g, expected))) return true;
   }
   return false;
 }

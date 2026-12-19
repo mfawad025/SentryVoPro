@@ -83,9 +83,17 @@ async function handleWebhook(providerKey, rawBody, headers) {
   }
 
   if (ev.kind === 'order') {
+    const firstPayment = user.status === 'pending_payment';
     await db.setUserActiveByCheckoutRef(user.checkout_ref, ev.subscriptionId);
     await db.setBillingProvider(user.id, p.name);
     console.log(`Activated ${user.email} via ${p.label} ${ev.name}`);
+    // Welcome email on the first payment only (renewals also send order
+    // events). A mail failure never blocks the activation.
+    if (firstPayment) {
+      require('./emailReport').sendAccountActivatedEmail(user)
+        .then(() => console.log(`Welcome email sent to ${user.email}`))
+        .catch((err) => console.error(`Welcome email to ${user.email} failed:`, err.message));
+    }
   } else if (ev.kind === 'subscription') {
     await db.setSubscriptionState(user.id, {
       status: ev.status, lsStatus: ev.providerStatus, endsAt: ev.endsAt, subscriptionId: ev.subscriptionId,

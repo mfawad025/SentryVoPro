@@ -203,6 +203,78 @@ async function sendWelcomeSetPasswordEmail(toAddress, resetUrl, creatorName) {
 }
 
 /**
+ * Sent once, when the first payment activates a self-service account
+ * (billing.js). Confirms the plan and says what happens next. The customer
+ * already chose a password at sign-up, so this links to the login page.
+ */
+async function sendAccountActivatedEmail(user) {
+  const mailer = getMailer();
+  if (!mailer) throw new Error('SMTP is not configured (SMTP_HOST is missing or still the placeholder value)');
+  const plans = require('./plans');
+  const plan = plans.planFor(user);
+  const price = plan.price ? `$${plan.price}/month` : '';
+  const site = 'https://www.sentryvo.com';
+  const loginUrl = `${site}/login.html`;
+  const support = 'support@sentryvo.com';
+  const hours = plan.scanHours || 6;
+  const results = plan.resultsDays === 7 ? 'every week' : plan.resultsDays === 14 ? 'every 2 weeks' : 'every month';
+  const brand = plan.track === 'brand';
+  const name = user.name || 'there';
+
+  const steps = [
+    `Your first scan runs within the next ${hours} hours. After that we scan every ${hours} hours and run a reverse image search every day.`,
+    'Each verified copy gets a takedown notice automatically, and we follow up every 7 days while it stays online.',
+    `You get an email when new copies are found, and a results summary ${results}.`,
+    'Add more official pages or product titles any time from your dashboard. Your own pages are never reported.',
+  ];
+  if (brand) {
+    steps.push(`For fake account and counterfeit reports (${plan.managedReports} a month on your plan), reply to this email with the accounts or listings you have found. Before our first report we will send you a short authorisation letter to sign. Counterfeit reports need your registered trademark number.`);
+  }
+
+  const text = [
+    `Hi ${name},`,
+    '',
+    `Thank you for subscribing. Your SentryVo ${plan.label} plan${price ? ` (${price})` : ''} is active and protection has started.`,
+    '',
+    'What happens next:',
+    ...steps.map((s) => `- ${s}`),
+    '',
+    `Log in to your dashboard: ${loginUrl}`,
+    'Use the email and password you chose at sign-up. Forgot it? Use "Forgot password" on the login page.',
+    '',
+    `Your payment receipt comes separately from our payment provider, Polar. You can cancel any time, and your first payment can be refunded within 14 days: ${site}/refund.html`,
+    '',
+    `Questions? Reply to this email or write to ${support}.`,
+    '',
+    'SentryVo',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:Arial,sans-serif; max-width:540px; margin:0 auto; color:#0E1A2B; line-height:1.5;">
+      <h2 style="color:#2556E8; margin-bottom:6px;">Welcome to SentryVo</h2>
+      <p>Hi ${esc(name)},</p>
+      <p>Thank you for subscribing. Your <strong>${esc(plan.label)}</strong> plan${price ? ` (${esc(price)})` : ''} is active and protection has started.</p>
+      <h3 style="font-size:15px; margin:22px 0 8px;">What happens next</h3>
+      <ul style="padding-left:20px; margin:0;">${steps.map((s) => `<li style="margin-bottom:8px;">${esc(s)}</li>`).join('')}</ul>
+      <p style="margin:28px 0;">
+        <a href="${loginUrl}" style="background:#2556E8; color:#fff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:bold;">Go to your dashboard</a>
+      </p>
+      <p style="font-size:.9rem; color:#555;">Log in with the email and password you chose at sign-up. Forgot it? Use "Forgot password" on the login page.</p>
+      <p style="font-size:.9rem; color:#555;">Your payment receipt comes separately from our payment provider, Polar. You can cancel any time, and your first payment can be refunded within 14 days (<a href="${site}/refund.html" style="color:#2556E8;">refund policy</a>).</p>
+      <p style="font-size:.9rem; color:#555;">Questions? Reply to this email or write to <a href="mailto:${support}" style="color:#2556E8;">${support}</a>.</p>
+    </div>`;
+
+  await mailer.sendMail({
+    from: process.env.REPORT_FROM_EMAIL,
+    to: user.email,
+    replyTo: support,
+    subject: `Welcome to SentryVo: your ${plan.label} plan is active`,
+    text,
+    html,
+  });
+}
+
+/**
  * Builds and sends ONE consolidated email to the admin, aggregating every
  * "needs manual action" leak across ALL active subscribers — not per-client.
  * Grouped by creator, then split into the two categories that need
@@ -401,4 +473,5 @@ module.exports = {
   buildAdminDigestHtml,
   leakReason,
   sendWelcomeSetPasswordEmail,
+  sendAccountActivatedEmail,
 };

@@ -47,6 +47,17 @@ const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 // credentials:true + an explicit origin (not '*') are both required for
 // cookies to actually work cross-origin between your frontend and backend.
 app.use(cors({ origin: ALLOWED_ORIGIN, credentials: true }));
+// Basic security headers on every API response.
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  });
+  next();
+});
 app.use(cookieParser());
 
 const SESSION_COOKIE_NAME = 'sv_session';
@@ -481,7 +492,7 @@ app.post('/api/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body || {};
     const user = await db.getUserByEmail(email);
-    if (!user || !bcrypt.compareSync(password || '', user.password_hash || '')) {
+    if (!user || !bcrypt.compareSync(String(password || ''), user.password_hash || '')) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -562,8 +573,8 @@ app.post('/api/reset-password', loginLimiter, async (req, res) => {
     if (!token || !newPassword) {
       return res.status(400).json({ error: 'token and newPassword are required' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'Choose a password at least 6 characters long' });
+    if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: `Choose a password at least ${MIN_PASSWORD_LENGTH} characters long` });
     }
 
     const resetRecord = await db.getPasswordResetToken(token);
@@ -573,6 +584,7 @@ app.post('/api/reset-password', loginLimiter, async (req, res) => {
 
     const passwordHash = bcrypt.hashSync(newPassword, 10);
     await db.setUserPasswordHash(resetRecord.user_id, passwordHash);
+    await db.deleteUserSessions(resetRecord.user_id); // sign out everywhere after a reset
     await db.deletePasswordResetToken(token); // single-use — can't be replayed
 
     res.json({ ok: true, message: 'Password updated — you can log in with your new password now.' });
@@ -735,14 +747,16 @@ app.post('/api/dashboard/change-password', requireAuth, async (req, res) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'currentPassword and newPassword are required' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'Choose a new password at least 6 characters long' });
+    if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: `Choose a new password at least ${MIN_PASSWORD_LENGTH} characters long` });
     }
-    if (!bcrypt.compareSync(currentPassword, req.user.password_hash || '')) {
+    if (!bcrypt.compareSync(String(currentPassword), req.user.password_hash || '')) {
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
     const newHash = bcrypt.hashSync(newPassword, 10);
     await db.setUserPasswordHash(req.user.id, newHash);
+    // Keep this browser signed in; sign out every other device.
+    await db.deleteUserSessions(req.user.id, req.cookies?.[SESSION_COOKIE_NAME]);
     res.json({ ok: true, message: 'Password updated' });
   } catch (err) {
     console.error('Change password error:', err.message);
@@ -1405,8 +1419,8 @@ app.get('/api/admin/reset-password', async (req, res) => {
     if (!id || !newPassword) {
       return res.status(400).json({ error: 'Add both ?id=USER_ID and &newPassword=SOMETHING to the URL' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'Choose a password at least 6 characters long' });
+    if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: `Choose a password at least ${MIN_PASSWORD_LENGTH} characters long` });
     }
     const user = await db.getUserById(id);
     if (!user) {

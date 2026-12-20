@@ -411,7 +411,7 @@ async function createUser({ name, email, mobile, passwordHash, plan, platforms, 
     `INSERT INTO users (name, email, mobile, password_hash, plan, platforms, checkout_ref, report_frequency_days, status, agency_id, role, source, customer_type, content_attested_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CASE WHEN $14::boolean THEN NOW() END)
      RETURNING id`,
-    [name, email, mobile, passwordHash, plan, platforms, checkoutRef, reportFrequencyDays, resolvedStatus, agencyId, role, source, customerType, contentAttested]
+    [name, String(email || '').trim().toLowerCase(), mobile, passwordHash, plan, platforms, checkoutRef, reportFrequencyDays, resolvedStatus, agencyId, role, source, customerType, contentAttested]
   );
   return result.rows[0].id;
 }
@@ -562,7 +562,12 @@ async function getActiveUsers() {
 }
 
 async function getUserByEmail(email) {
-  const result = await pool.query(`SELECT * FROM users WHERE email = $1`, [email]);
+  // Case-insensitive: "Name@Gmail.com" and "name@gmail.com" are the same
+  // inbox, so they must find the same account (login, reset, sign-up check).
+  const result = await pool.query(
+    `SELECT * FROM users WHERE LOWER(email) = LOWER($1) ORDER BY id LIMIT 1`,
+    [String(email || '').trim()]
+  );
   return result.rows[0] || null;
 }
 
@@ -661,6 +666,12 @@ async function getSession(token) {
 
 async function deleteSession(token) {
   await pool.query(`DELETE FROM sessions WHERE token = $1`, [token]);
+}
+
+// Signs a user out everywhere, except the session in `keepToken` (if given).
+// Used after a password change or reset, so an old or stolen session stops working.
+async function deleteUserSessions(userId, keepToken = null) {
+  await pool.query(`DELETE FROM sessions WHERE user_id = $1 AND token IS DISTINCT FROM $2`, [userId, keepToken]);
 }
 
 // ---------- Password reset tokens ----------
@@ -1362,6 +1373,7 @@ async function setCustomerPortalUrl(userId, url) {
 }
 
 module.exports = {
+  deleteUserSessions,
   pool,
   ready,
   createUser,

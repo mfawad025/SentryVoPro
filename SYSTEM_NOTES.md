@@ -234,3 +234,9 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - Terms, refund and privacy name Polar (Polar Software, Inc.) as Merchant of Record. checkout.html is the old Paddle page and is no longer used.
 - Dec 18: all three plans (Creator, Brand Starter, Brand Growth) are sold online through Polar again (`SIGNUP_PLANS`), with "Get Protected" buttons to register.html. Only Enterprise is quoted and invoiced. Render needs POLAR_PRODUCT_CREATOR, POLAR_PRODUCT_BRAND_STARTER and POLAR_PRODUCT_BRAND_GROWTH.
 - Dec 19: welcome email (emailReport.sendAccountActivatedEmail) is sent once when the first payment activates a self-service account (billing.js, only when the account was pending_payment, so renewals don't resend it). It confirms the plan and price, explains the first scan and reports, links to login, and for brand plans explains the authorisation letter. Needs SMTP_* and REPORT_FROM_EMAIL on Render; a mail failure is logged and never blocks activation.
+- Dec 20 QA and security audit (report: "SentryVo QA and security audit" Claude Doc):
+  - Emails are matched case-insensitively (`getUserByEmail` uses LOWER); new accounts store the email trimmed and lowercased.
+  - A password reset signs the user out everywhere; a password change signs out every other device (`db.deleteUserSessions`).
+  - The API sends nosniff, X-Frame-Options DENY, HSTS and Referrer-Policy headers, and hides X-Powered-By.
+  - Upgraded sharp 0.35 (it decodes images downloaded from pirate sites), nodemailer 10 and node-cron 4; Node 20.9+ required (`engines`). Photo fingerprints are identical on the new sharp.
+  - Remaining npm audit findings all come through exceljs (zip reading); SentryVo only writes Excel files, so they are not reachable.

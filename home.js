@@ -25,7 +25,13 @@
 
   // Rotating platform name in the hero
   const rot = [...document.querySelectorAll('#h-rot span')];
+  const rotBox = document.getElementById('h-rot');
   let ri = 0;
+  // The box takes the width of the word showing, so there's no gap around short names.
+  const fitRot = () => { if (rotBox && rot[ri]) rotBox.style.width = rot[ri].offsetWidth + 'px'; };
+  fitRot();
+  addEventListener('resize', fitRot);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitRot);
   if (rot.length && !reduce) {
     setInterval(() => {
       const cur = rot[ri];
@@ -35,6 +41,7 @@
       cur.classList.add('out');
       nx.classList.remove('out');
       nx.classList.add('on');
+      fitRot();
       setTimeout(() => cur.classList.remove('out'), 650);
     }, 2200);
   }

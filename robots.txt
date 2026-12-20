@@ -11,5 +11,12 @@ Disallow: /admin-prospects.html
 Disallow: /reset-password.html
 Disallow: /success.html
 Disallow: /failure.html
+Disallow: /admin-edit-aliases.html
+Disallow: /admin-end-service.html
+Disallow: /admin-fingerprints.html
+Disallow: /admin-google-delist.html
+Disallow: /admin-site-emails.html
+Disallow: /checkout.html
+Disallow: /forgot-password.html
 
 Sitemap: https://www.sentryvo.com/sitemap.xml

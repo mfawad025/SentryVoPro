@@ -502,3 +502,6 @@ section{ padding:84px 0; }
 .plan li.no{ text-decoration:none; }
 .plan li.no::before{ content:"–"; color:var(--text-low); }
 @media (max-width:640px){ .pricing-grid-4col{ grid-template-columns:minmax(0,1fr); } }
+
+/* Long links in inline code must wrap on phones instead of widening the page. */
+code { overflow-wrap: anywhere; }

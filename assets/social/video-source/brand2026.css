@@ -1,0 +1,65 @@
+/* Shared look for the 2026 videos (navy and cobalt, matching the website's dark theme).
+   Vertical 1080x1920 by default; body.land = 1920x1080. Every animation is
+   timed from the start and driven by renderAt(ms) in brand2026.js. */
+:root{ --bg:#0B1220; --panel:#141D30; --panel2:#1A2540; --ink:#EAF0F8; --dim:#9DABC0; --line:rgba(234,240,248,.12);
+  --cobalt:#6E95FF; --cobalt2:#2556E8; --teal:#2FCFB4; --amber:#F2A33A;
+  --head:'Unbounded',sans-serif; --body:'Instrument Sans',sans-serif; --mono:'Martian Mono',monospace;
+  --ease:cubic-bezier(.2,.7,.1,1); }
+*{ margin:0; box-sizing:border-box; }
+body{ width:1080px; height:1920px; overflow:hidden; background:var(--bg); color:var(--ink); font-family:var(--body); position:relative; }
+body.land{ width:1920px; height:1080px; }
+
+.glow{ position:absolute; inset:-20%; background:
+  radial-gradient(40% 30% at 20% 15%, rgba(37,86,232,.28), transparent 70%),
+  radial-gradient(45% 35% at 85% 85%, rgba(47,207,180,.10), transparent 70%),
+  radial-gradient(30% 25% at 75% 10%, rgba(110,149,255,.14), transparent 70%);
+  animation:drift 40s linear both; }
+@keyframes drift{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(-4%,3%) scale(1.12); } }
+.gridbg{ position:absolute; inset:0; opacity:.5; background-image:linear-gradient(rgba(234,240,248,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(234,240,248,.035) 1px,transparent 1px); background-size:54px 54px; }
+.vig{ position:absolute; inset:0; z-index:49; pointer-events:none; background:radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.5)); }
+
+@keyframes up{ from{ opacity:0; transform:translateY(40px); filter:blur(8px); } to{ opacity:1; transform:none; filter:blur(0); } }
+@keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes fadeOut{ from{ opacity:1; } to{ opacity:0; } }
+@keyframes pop{ 0%{ opacity:0; transform:scale(.6); } 60%{ opacity:1; transform:scale(1.06); } 100%{ opacity:1; transform:scale(1); } }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+@keyframes draw{ to{ stroke-dashoffset:0; } }
+@keyframes grow{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+
+/* a scene shows from --in to --out */
+.sc{ position:absolute; inset:0; opacity:0; animation:fadeIn .5s ease var(--in) both, fadeOut .45s ease var(--out) forwards; }
+.u{ opacity:0; animation:up .75s var(--ease) var(--d) both; }
+.p{ opacity:0; animation:pop .55s var(--ease) var(--d) both; }
+
+/* top bar with the logo */
+.top{ position:absolute; top:84px; left:80px; right:80px; display:flex; align-items:center; justify-content:space-between; z-index:20; opacity:0;
+  animation:fadeIn .8s ease var(--in) both, fadeOut .5s ease var(--out) forwards; }
+.brand{ display:flex; align-items:center; gap:16px; font:700 40px/1 var(--head); letter-spacing:-.03em; }
+.brand svg{ width:58px; height:58px; }
+.sw{ transform-origin:32px 32px; animation:spin 3.6s linear infinite; }
+.tag{ font:500 19px/1 var(--mono); letter-spacing:.16em; color:var(--dim); text-transform:uppercase; }
+
+/* headline block */
+.hd{ position:absolute; left:80px; right:80px; top:230px; display:flex; flex-direction:column; gap:24px; }
+.kick{ font:500 24px/1 var(--mono); letter-spacing:.18em; text-transform:uppercase; color:var(--cobalt); display:flex; align-items:center; gap:14px; }
+.kick::before{ content:""; width:34px; height:2px; background:currentColor; }
+.big{ font:800 84px/1.04 var(--head); letter-spacing:-.045em; text-wrap:balance; }
+.big em{ font-style:normal; color:var(--cobalt); }
+.big .t{ color:var(--teal); }
+.sub{ font:500 34px/1.35 var(--body); color:var(--dim); max-width:900px; }
+
+/* visual area under (vertical) or beside (landscape) the headline */
+.stage{ position:absolute; left:80px; right:80px; top:760px; bottom:200px; }
+
+/* cards */
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:30px; box-shadow:0 40px 80px -40px rgba(0,0,0,.7); }
+.chip{ display:inline-flex; align-items:center; gap:10px; font:600 24px/1 var(--body); padding:12px 18px; border-radius:999px; background:rgba(234,240,248,.06); border:1px solid var(--line); }
+.chip i{ width:12px; height:12px; border-radius:50%; background:var(--c, var(--cobalt)); }
+.mono{ font-family:var(--mono); }
+
+/* landscape layout */
+.land .top{ top:56px; left:110px; right:110px; }
+.land .hd{ left:110px; right:auto; width:760px; top:0; bottom:0; justify-content:center; }
+.land .big{ font-size:66px; }
+.land .sub{ font-size:28px; }
+.land .stage{ left:940px; right:110px; top:150px; bottom:130px; }

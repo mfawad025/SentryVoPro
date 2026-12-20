@@ -1,0 +1,218 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand2026.css">
+<style>
+/* Video 9 (42 s): "How SentryVo works", step by step, in the 2026 navy and cobalt design.
+   All names, links and numbers are made-up examples. */
+.intro{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:50px; text-align:center; }
+.intro .logo{ width:200px; height:200px; }
+.intro h1{ font:800 104px/1.02 var(--head); letter-spacing:-.05em; }
+.intro h1 em{ font-style:normal; color:var(--cobalt); }
+.intro p{ font:500 34px/1.3 var(--body); color:var(--dim); }
+
+.num{ font:800 30px/1 var(--head); color:var(--bg); background:var(--cobalt); width:64px; height:64px; border-radius:50%; display:grid; place-items:center; }
+.stephd{ display:flex; align-items:center; gap:22px; }
+.steps{ position:absolute; left:80px; right:80px; bottom:90px; display:flex; gap:10px; z-index:20; opacity:0; animation:fadeIn .5s ease 3.2s both, fadeOut .5s ease 37.4s forwards; }
+.steps i{ flex:1; height:8px; border-radius:4px; background:rgba(234,240,248,.12); overflow:hidden; position:relative; }
+.steps i b{ position:absolute; inset:0; background:var(--cobalt); transform-origin:left; transform:scaleX(0); animation:grow var(--len) linear var(--at) both; }
+
+/* step visuals */
+.form{ padding:40px; display:flex; flex-direction:column; gap:26px; }
+.fl{ font:500 20px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-bottom:12px; }
+.inp{ border:1px solid var(--line); border-radius:18px; padding:20px 22px; display:flex; flex-wrap:wrap; gap:12px; min-height:78px; background:rgba(234,240,248,.03); }
+.radar{ position:relative; height:100%; }
+.radar svg.r{ position:absolute; left:50%; top:50%; width:620px; height:620px; margin:-310px 0 0 -310px; }
+.radar .sw{ transform-origin:310px 310px; animation:spin 3s linear infinite; }
+.src{ position:absolute; }
+.rows{ display:flex; flex-direction:column; gap:18px; height:100%; justify-content:center; }
+.row{ display:flex; align-items:center; gap:20px; padding:24px 28px; }
+.row .u{ opacity:1; animation:none; }
+.row .url{ flex:1; font:500 23px/1.3 var(--mono); color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.badge{ font:500 18px/1 var(--mono); letter-spacing:.1em; padding:10px 14px; border-radius:999px; white-space:nowrap; }
+.b-f{ background:rgba(110,149,255,.18); color:var(--cobalt); }
+.b-n{ background:rgba(242,163,58,.18); color:var(--amber); }
+.b-r{ background:rgba(47,207,180,.18); color:var(--teal); }
+.b-o{ background:rgba(234,240,248,.1); color:var(--dim); }
+.swap{ position:relative; display:inline-grid; }
+.swap > *{ grid-area:1/1; }
+.notice{ padding:38px; display:flex; flex-direction:column; gap:16px; font:500 25px/1.4 var(--body); }
+.notice .h{ display:flex; justify-content:space-between; align-items:center; }
+.notice .h b{ font:700 32px/1.1 var(--head); }
+.notice .k{ color:var(--dim); font:500 20px/1.3 var(--mono); }
+.ladder{ display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+.stat{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+.stat .card{ padding:28px; }
+.stat b{ display:block; font:800 72px/1 var(--head); }
+.stat span{ display:block; margin-top:12px; font:500 19px/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+.mail{ margin-top:22px; padding:28px 32px; display:flex; gap:22px; align-items:center; }
+.mail .ic{ width:70px; height:70px; border-radius:20px; background:rgba(110,149,255,.16); color:var(--cobalt); display:grid; place-items:center; flex:none; }
+.mail b{ display:block; font:700 28px/1.2 var(--body); } .mail span{ display:block; color:var(--dim); font:500 22px/1.3 var(--body); margin-top:4px; }
+.end{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:44px; }
+.end .logo{ width:190px; height:190px; }
+.end h2{ font:800 92px/1.04 var(--head); letter-spacing:-.05em; max-width:920px; }
+.end h2 em{ font-style:normal; color:var(--cobalt); }
+.cta{ font:700 38px/1 var(--body); background:var(--cobalt2); color:#fff; padding:30px 50px; border-radius:999px; box-shadow:0 20px 60px -10px rgba(37,86,232,.7); }
+.urlt{ font:500 34px/1 var(--mono); letter-spacing:.1em; color:var(--dim); }
+
+.land .intro h1{ font-size:110px; }
+.land .steps{ left:110px; right:110px; bottom:60px; }
+.land .radar svg.r{ width:520px; height:520px; margin:-260px 0 0 -260px; }
+.land .radar .sw{ transform-origin:260px 260px; }
+.land .row{ padding:18px 22px; } .land .row .url{ font-size:19px; }
+.land .notice{ padding:30px; font-size:21px; } .land .notice .h b{ font-size:26px; }
+.land .stat b{ font-size:58px; } .land .stat .card{ padding:22px; }
+.land .form{ padding:30px; gap:20px; }
+.land .end h2{ font-size:86px; max-width:1500px; }
+
+/* vertical: bigger visuals, centred in the space under the headline */
+body:not(.land) .stage{ display:flex; flex-direction:column; justify-content:center; top:820px; }
+body:not(.land) .rows{ height:auto; gap:24px; }
+body:not(.land) .row{ padding:36px 34px; }
+body:not(.land) .row .url{ font-size:29px; }
+body:not(.land) .badge{ font-size:22px; padding:12px 16px; }
+body:not(.land) .chip{ font-size:30px; padding:16px 22px; }
+body:not(.land) .fl{ font-size:24px; }
+body:not(.land) .notice{ font-size:30px; padding:46px; }
+body:not(.land) .notice .h b{ font-size:40px; }
+body:not(.land) .notice .k{ font-size:24px; }
+body:not(.land) .stat b{ font-size:88px; }
+body:not(.land) .mail b{ font-size:32px; } body:not(.land) .mail span{ font-size:25px; }
+.land .stage{ display:flex; flex-direction:column; justify-content:center; }
+.land .rows{ height:auto; }
+</style></head>
+<body>
+<div class="glow"></div><div class="gridbg"></div>
+
+<section class="sc intro" style="--in:0s;--out:3.1s">
+  <div class="logo p" style="--d:.2s" data-logo="spin"></div>
+  <h1 class="u" style="--d:.7s">How <em>SentryVo</em> works</h1>
+  <p class="u" style="--d:1.3s">From sign-up to removed copies, in 7 steps.</p>
+</section>
+
+<div class="top" style="--in:3.2s;--out:37.4s"><div class="brand"><span data-logo="spin"></span>SentryVo</div><div class="tag">How it works</div></div>
+<div class="steps" id="steps"></div>
+
+<!-- 1: tell us what you sell (3.2-8) -->
+<section class="sc" style="--in:3.2s;--out:8s">
+  <div class="hd"><div class="stephd u" style="--d:3.4s"><div class="num">1</div><div class="kick">Sign up</div></div>
+    <div class="big u" style="--d:3.6s">Tell us what you <em>sell.</em></div>
+    <div class="sub u" style="--d:3.9s">Your products, brand names and official store links.</div></div>
+  <div class="stage"><div class="card form u" style="--d:4.2s">
+    <div><div class="fl">Products to watch</div><div class="inp"><span class="chip p" style="--d:4.8s">Glow Serum</span><span class="chip p" style="--d:5.2s">Night Repair Cream</span></div></div>
+    <div><div class="fl">Brand names</div><div class="inp"><span class="chip p" style="--d:5.7s">Nova Skincare</span><span class="chip p" style="--d:6.1s">@novaskincare</span></div></div>
+    <div><div class="fl">Official store</div><div class="inp"><span class="chip p" style="--d:6.6s;--c:var(--teal)"><i></i>novaskincare.example/shop</span></div></div>
+  </div></div>
+</section>
+
+<!-- 2: scan (8-13) -->
+<section class="sc" style="--in:8s;--out:13s">
+  <div class="hd"><div class="stephd u" style="--d:8.2s"><div class="num">2</div><div class="kick">Scan</div></div>
+    <div class="big u" style="--d:8.4s">We search for copies <em>every 6 hours.</em></div>
+    <div class="sub u" style="--d:8.7s">Plus a daily reverse image search for your product photos.</div></div>
+  <div class="stage"><div class="radar" id="radar"></div></div>
+</section>
+
+<!-- 3: found (13-18) -->
+<section class="sc" style="--in:13s;--out:18s">
+  <div class="hd"><div class="stephd u" style="--d:13.2s"><div class="num">3</div><div class="kick">Find</div></div>
+    <div class="big u" style="--d:13.4s">Copies found. <em>Yours left alone.</em></div>
+    <div class="sub u" style="--d:13.7s">Your official pages are never reported.</div></div>
+  <div class="stage"><div class="rows">
+    <div class="card row u" style="--d:14.1s"><div class="url">cheap-deals.example/nova-serum-replica</div><span class="badge b-f">FOUND</span></div>
+    <div class="card row u" style="--d:14.5s"><div class="url">t.me/s/beauty_dupes_example</div><span class="badge b-f">FOUND</span></div>
+    <div class="card row u" style="--d:14.9s"><div class="url">marketplace.example/listing/nova-copy</div><span class="badge b-f">FOUND</span></div>
+    <div class="card row u" style="--d:15.3s;border-color:rgba(47,207,180,.4)"><div class="url">novaskincare.example/shop</div><span class="badge b-o">YOUR PAGE</span></div>
+  </div></div>
+</section>
+
+<!-- 4: takedown (18-23) -->
+<section class="sc" style="--in:18s;--out:23s">
+  <div class="hd"><div class="stephd u" style="--d:18.2s"><div class="num">4</div><div class="kick">Take down</div></div>
+    <div class="big u" style="--d:18.4s">Takedown notices go out <em>automatically.</em></div>
+    <div class="sub u" style="--d:18.7s">Sent to the site and its host, then followed up after 7 days.</div></div>
+  <div class="stage"><div class="card notice u" style="--d:19.1s">
+    <div class="h"><b>DMCA takedown notice</b><span class="badge b-n p" style="--d:20.2s">SENT</span></div>
+    <div class="k">To: abuse@host.example<br>Copy: cheap-deals.example/nova-serum-replica<br>Original: novaskincare.example/shop</div>
+    <div class="fl" style="margin:14px 0 0">If the copy stays up</div>
+    <div class="ladder"><span class="chip p" style="--d:20.8s;--c:var(--amber)"><i></i>Day 7: follow-up</span><span class="chip p" style="--d:21.2s;--c:var(--amber)"><i></i>Host</span><span class="chip p" style="--d:21.6s;--c:var(--amber)"><i></i>CDN</span><span class="chip p" style="--d:22s;--c:var(--amber)"><i></i>Domain registrar</span></div>
+  </div></div>
+</section>
+
+<!-- 5: removed (23-28) -->
+<section class="sc" style="--in:23s;--out:28s">
+  <div class="hd"><div class="stephd u" style="--d:23.2s"><div class="num">5</div><div class="kick">Remove</div></div>
+    <div class="big u" style="--d:23.4s">Removed. <span class="t">And out of Google.</span></div>
+    <div class="sub u" style="--d:23.7s">We check until each copy is really gone.</div></div>
+  <div class="stage"><div class="rows">
+    <div class="card row u" style="--d:24s"><div class="url">cheap-deals.example/nova-serum-replica</div><span class="swap"><span class="badge b-n" style="animation:fadeOut .2s ease 24.9s forwards">NOTICE SENT</span><span class="badge b-r p" style="--d:24.9s">REMOVED</span></span></div>
+    <div class="card row u" style="--d:24.2s"><div class="url">t.me/s/beauty_dupes_example</div><span class="swap"><span class="badge b-n" style="animation:fadeOut .2s ease 25.5s forwards">NOTICE SENT</span><span class="badge b-r p" style="--d:25.5s">REMOVED</span></span></div>
+    <div class="card row u" style="--d:24.4s"><div class="url">marketplace.example/listing/nova-copy</div><span class="swap"><span class="badge b-n" style="animation:fadeOut .2s ease 26.1s forwards">NOTICE SENT</span><span class="badge b-r p" style="--d:26.1s">REMOVED</span></span></div>
+    <div class="card row u" style="--d:24.6s"><div class="url">Google search result for the copy</div><span class="swap"><span class="badge b-n" style="animation:fadeOut .2s ease 26.7s forwards">REQUESTED</span><span class="badge b-r p" style="--d:26.7s">DELISTED</span></span></div>
+  </div></div>
+</section>
+
+<!-- 6: brand plans (28-33) -->
+<section class="sc" style="--in:28s;--out:33s">
+  <div class="hd"><div class="stephd u" style="--d:28.2s"><div class="num">6</div><div class="kick">Brand plans</div></div>
+    <div class="big u" style="--d:28.4s">Fakes and counterfeits? <em>Our team reports them.</em></div>
+    <div class="sub u" style="--d:28.7s">20 reports a month on Brand Starter, 60 on Brand Growth.</div></div>
+  <div class="stage"><div class="rows">
+    <div class="card row u" style="--d:29.1s"><div class="url">@nova.skincare.official (fake account)</div><span class="swap"><span class="badge b-f" style="animation:fadeOut .2s ease 30.3s forwards">FOUND</span><span class="badge b-n p" style="--d:30.3s">REPORTED</span></span></div>
+    <div class="card row u" style="--d:29.5s"><div class="url">Fake Glow Serum listing, $9.99</div><span class="swap"><span class="badge b-f" style="animation:fadeOut .2s ease 30.9s forwards">FOUND</span><span class="badge b-n p" style="--d:30.9s">REPORTED</span></span></div>
+    <div class="card row u" style="--d:29.9s"><div class="url">Store using your product photos</div><span class="swap"><span class="badge b-f" style="animation:fadeOut .2s ease 31.5s forwards">FOUND</span><span class="badge b-r p" style="--d:31.5s">REMOVED</span></span></div>
+  </div></div>
+</section>
+
+<!-- 7: dashboard + reports (33-37.4) -->
+<section class="sc" style="--in:33s;--out:37.4s">
+  <div class="hd"><div class="stephd u" style="--d:33.2s"><div class="num">7</div><div class="kick">Track</div></div>
+    <div class="big u" style="--d:33.4s">See every result in <em>your dashboard.</em></div></div>
+  <div class="stage"><div class="stat">
+    <div class="card u" style="--d:33.8s"><b id="c1">0</b><span>Copies found</span></div>
+    <div class="card u" style="--d:34s"><b id="c2" style="color:var(--amber)">0</b><span>Notices sent</span></div>
+    <div class="card u" style="--d:34.2s"><b id="c3" style="color:var(--teal)">0</b><span>Removed</span></div>
+  </div>
+  <div class="card mail u" style="--d:34.8s"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div><div><b>Daily alerts and a results report</b><span>New copies by email, plus a summary of what was removed</span></div></div>
+  </div>
+</section>
+
+<section class="sc end" style="--in:37.6s;--out:99s">
+  <div class="logo p" style="--d:37.7s" data-logo="spin"></div>
+  <h2 class="u" style="--d:38s">Find copies daily. <em>Takedowns, filed for you.</em></h2>
+  <div class="cta p" style="--d:38.9s">Get protected</div>
+  <div class="urlt u" style="--d:39.3s">www.sentryvo.com</div>
+</section>
+
+<div class="vig"></div>
+<script src="brand2026.js"></script>
+<script>
+// progress bar: one segment per step
+const STEP_AT = [3.2, 8, 13, 18, 23, 28, 33, 37.4];
+document.getElementById('steps').innerHTML = STEP_AT.slice(0, 7).map((t, i) => `<i><b style="--at:${t}s;--len:${STEP_AT[i + 1] - t}s"></b></i>`).join('');
+
+// radar with sources popping in around it
+const land = document.body.classList.contains('land');
+const S = land ? 520 : 620, c = S / 2, R = c - 6;
+let svg = `<svg class="r" viewBox="0 0 ${S} ${S}"><defs><radialGradient id="g"><stop offset="0" stop-color="#6E95FF" stop-opacity=".18"/><stop offset="1" stop-color="#6E95FF" stop-opacity="0"/></radialGradient><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E95FF" stop-opacity=".55"/><stop offset="1" stop-color="#6E95FF" stop-opacity="0"/></linearGradient></defs><circle cx="${c}" cy="${c}" r="${R}" fill="url(#g)"/>`;
+[1, .72, .44].forEach((k) => svg += `<circle cx="${c}" cy="${c}" r="${R * k}" fill="none" stroke="#EAF0F8" stroke-opacity=".14" stroke-width="2"/>`);
+svg += `<g class="sw"><path d="M${c} ${c} L${c} ${c - R} A${R} ${R} 0 0 1 ${c + R * Math.sin(1.1)} ${c - R * Math.cos(1.1)} Z" fill="url(#wg)"/><line x1="${c}" y1="${c}" x2="${c}" y2="${c - R}" stroke="#6E95FF" stroke-width="3"/></g><circle cx="${c}" cy="${c}" r="10" fill="#6E95FF"/></svg>`;
+const SRC = [['Google', -90], ['Google Images', -30], ['Telegram', 30], ['Marketplaces', 90], ['Social media', 150], ['File-sharing sites', 210]];
+const radar = document.getElementById('radar');
+radar.innerHTML = svg;
+requestAnimationFrame(() => {});
+const W = () => radar.clientWidth, H = () => radar.clientHeight;
+SRC.forEach(([name, deg], i) => {
+  const a = deg * Math.PI / 180, rr = c + (land ? 20 : 30);
+  const el = document.createElement('div');
+  el.className = 'src';
+  el.style.cssText = `left:calc(50% + ${Math.cos(a) * rr}px); top:calc(50% + ${Math.sin(a) * rr}px); transform:translate(-50%,-50%)`;
+  el.innerHTML = `<span class="chip p" style="--d:${9.2 + i * 0.4}s;white-space:nowrap"><i></i>${name}</span>`;
+  radar.appendChild(el);
+});
+// counters on step 7
+const C = [['c1', 9, 34], ['c2', 7, 34.3], ['c3', 6, 34.6]];
+onFrame((t) => C.forEach(([id, n, at]) => { const k = Math.max(0, Math.min(1, (t - at) / 1.2)); document.getElementById(id).textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); }));
+window.DURATION = 42;
+</script>
+</body></html>

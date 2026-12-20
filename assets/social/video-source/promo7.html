@@ -1,0 +1,142 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand2026.css">
+<style>
+/* Video 7 (30 s): "Find copies daily. Takedowns, filed for you." Brand film in the 2026 navy and cobalt design. */
+.s1{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:56px; text-align:center; }
+.mark{ width:230px; height:230px; }
+.mark .r1{ stroke-dasharray:170; stroke-dashoffset:170; animation:draw 1.3s cubic-bezier(.6,0,.2,1) .2s forwards; }
+.mark .r2{ stroke-dasharray:95; stroke-dashoffset:95; animation:draw 1.1s cubic-bezier(.6,0,.2,1) .5s forwards; }
+.mark .wedge,.mark .dot{ opacity:0; animation:fadeIn .5s ease 1.1s forwards; }
+.s1 .line{ font:800 90px/1.04 var(--head); letter-spacing:-.05em; }
+.s1 .line em{ font-style:normal; color:var(--cobalt); }
+
+.tiles{ display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; gap:22px; height:100%; }
+.tile{ position:relative; border-radius:26px; background:var(--panel); border:1px solid var(--line); padding:26px; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;
+  opacity:0; animation:pop .5s var(--ease) var(--d) both; }
+.tile .ic{ width:56px; height:56px; border-radius:16px; background:rgba(110,149,255,.14); display:grid; place-items:center; color:var(--cobalt); font:700 26px/1 var(--head); }
+.tile .nm{ font:600 27px/1.2 var(--body); }
+.tile .st{ position:absolute; top:22px; right:22px; font:500 16px/1 var(--mono); letter-spacing:.1em; padding:9px 12px; border-radius:999px; opacity:0; }
+.tile .f{ background:rgba(110,149,255,.18); color:var(--cobalt); animation:fadeIn .25s ease var(--f) both, fadeOut .2s ease var(--s) forwards; }
+.tile .n{ background:rgba(242,163,58,.18); color:var(--amber); animation:fadeIn .25s ease var(--s) both, fadeOut .2s ease var(--r) forwards; }
+.tile .rm{ background:rgba(47,207,180,.18); color:var(--teal); animation:fadeIn .25s ease var(--r) both; }
+.tile .ring{ position:absolute; inset:0; border-radius:26px; border:3px solid var(--cobalt); opacity:0; animation:fadeIn .2s ease var(--f) both, fadeOut .3s ease var(--r) forwards; }
+.tile .dim{ position:absolute; inset:0; background:rgba(11,18,32,.62); opacity:0; animation:fadeIn .4s ease var(--r) both; }
+.tile .ok{ position:absolute; left:50%; top:50%; width:84px; height:84px; margin:-42px 0 0 -42px; border-radius:50%; background:var(--teal); color:#0B1220; display:grid; place-items:center; opacity:0; animation:pop .45s var(--ease) var(--r) both; }
+.tile .ok svg{ width:44px; height:44px; }
+.count{ position:absolute; left:80px; right:80px; bottom:110px; display:flex; gap:22px; z-index:5; }
+.count .card{ flex:1; padding:24px 30px; display:flex; align-items:baseline; gap:16px; }
+.count b{ font:800 64px/1 var(--head); }
+.count span{ font:500 22px/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+
+.feats{ display:flex; flex-direction:column; gap:22px; height:100%; justify-content:center; }
+.feat{ display:grid; grid-template-columns:110px 1fr; gap:28px; align-items:center; padding:30px 34px; }
+.feat .ic{ width:110px; height:110px; border-radius:28px; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 18%, transparent); color:var(--c); }
+.feat .ic svg{ width:54px; height:54px; }
+.feat b{ display:block; font:700 38px/1.1 var(--head); letter-spacing:-.03em; }
+.feat span{ display:block; margin-top:8px; font:500 25px/1.35 var(--body); color:var(--dim); }
+
+.plans{ display:flex; flex-direction:column; gap:22px; height:100%; justify-content:center; }
+.plan{ padding:34px 38px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
+.plan .nm{ font:700 40px/1.1 var(--head); letter-spacing:-.03em; }
+.plan .ds{ margin-top:10px; font:500 24px/1.3 var(--body); color:var(--dim); }
+.plan .pr{ font:800 64px/1 var(--head); letter-spacing:-.04em; white-space:nowrap; }
+.plan .pr small{ font:500 22px/1 var(--mono); color:var(--dim); letter-spacing:.06em; }
+.plan.hl{ border-color:var(--cobalt); background:linear-gradient(135deg, rgba(37,86,232,.22), var(--panel) 60%); }
+
+.end{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:44px; }
+.end .logo{ width:200px; height:200px; }
+.end h2{ font:800 96px/1.02 var(--head); letter-spacing:-.05em; max-width:900px; }
+.end h2 em{ font-style:normal; color:var(--cobalt); }
+.cta{ font:700 38px/1 var(--body); background:var(--cobalt2); color:#fff; padding:30px 50px; border-radius:999px; box-shadow:0 20px 60px -10px rgba(37,86,232,.7); }
+.url{ font:500 34px/1 var(--mono); letter-spacing:.1em; color:var(--dim); }
+
+.land .s1 .line{ font-size:110px; }
+.land .count{ left:110px; right:auto; width:760px; bottom:150px; }
+.land .feat{ grid-template-columns:90px 1fr; padding:22px 28px; }
+.land .feat .ic{ width:90px; height:90px; border-radius:22px; }
+.land .feat b{ font-size:30px; } .land .feat span{ font-size:20px; }
+.land .plan{ padding:24px 30px; } .land .plan .nm{ font-size:32px; } .land .plan .ds{ font-size:19px; } .land .plan .pr{ font-size:50px; }
+.land .tile .nm{ font-size:22px; } .land .tile{ padding:20px; }
+.land .end h2{ font-size:88px; max-width:1500px; }
+</style></head>
+<body>
+<div class="glow"></div><div class="gridbg"></div>
+
+<!-- 0-3.6 s: logo + statement -->
+<section class="sc s1" style="--in:0s;--out:3.4s">
+  <svg class="mark" viewBox="0 0 64 64"><circle class="r1" cx="32" cy="32" r="26" fill="none" stroke="#EAF0F8" stroke-width="4.5"/><circle class="r2" cx="32" cy="32" r="14.5" fill="none" stroke="#EAF0F8" stroke-opacity=".35" stroke-width="4"/><path class="wedge" d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" fill="#6E95FF"/><circle class="dot" cx="46" cy="42" r="3.2" fill="#EAF0F8"/><circle class="dot" cx="32" cy="32" r="5" fill="#6E95FF"/></svg>
+  <div><div class="line u" style="--d:1.2s">Your products sell.</div><div class="line u" style="--d:2s"><em>So do the copies.</em></div></div>
+</section>
+
+<div class="top" style="--in:3.6s;--out:25.4s"><div class="brand"><span data-logo="spin"></span>SentryVo</div><div class="tag">Brand &amp; content protection</div></div>
+
+<!-- 3.6-15.4 s: copies spread, found, taken down -->
+<section class="sc" style="--in:3.6s;--out:15.4s">
+  <div class="hd" style="z-index:3">
+    <div class="kick" style="position:relative;height:1em"><span class="u" style="--d:3.8s;position:absolute;left:48px;animation:up .75s var(--ease) 3.8s both, fadeOut .4s ease 8.6s forwards">The problem</span><span class="u" style="position:absolute;left:48px;animation:up .75s var(--ease) 8.9s both">The fix</span></div>
+    <div class="big" style="position:relative;height:2.1em">
+      <div class="u" style="--d:4s;position:absolute;inset:0;animation:up .75s var(--ease) 4s both, fadeOut .4s ease 8.6s forwards">Copies spread in <em>hours.</em></div>
+      <div class="u" style="--d:8.9s;position:absolute;inset:0;animation:up .75s var(--ease) 8.9s both">SentryVo finds them. <span class="t">And gets them removed.</span></div>
+    </div>
+  </div>
+  <div class="stage" style="bottom:280px"><div class="tiles" id="tiles"></div></div>
+  <div class="count"><div class="card u" style="--d:5s"><b id="nf">0</b><span>copies found</span></div><div class="card u" style="--d:5.2s"><b id="nr" style="color:var(--teal)">0</b><span>removed</span></div></div>
+</section>
+
+<!-- 15.4-21.4 s: services -->
+<section class="sc" style="--in:15.4s;--out:21.4s">
+  <div class="hd"><div class="kick u" style="--d:15.6s">What we do</div><div class="big u" style="--d:15.8s">One service. <em>Four ways</em> to protect your brand.</div></div>
+  <div class="stage"><div class="feats">
+    <div class="card feat u" style="--d:16.4s;--c:#6E95FF"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div><div><b>DMCA takedowns</b><span>Notices sent to the site and its host, followed up until the copy is gone</span></div></div>
+    <div class="card feat u" style="--d:17.2s;--c:#2FCFB4"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></div><div><b>Google removal</b><span>Copies taken out of Google search and image results</span></div></div>
+    <div class="card feat u" style="--d:18s;--c:#F2A33A"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4l4 4M21 4l-4 4"/></svg></div><div><b>Fake accounts</b><span>Impersonators reported on social media by our team</span></div></div>
+    <div class="card feat u" style="--d:18.8s;--c:#F2A33A"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M9 11l6 6M15 11l-6 6"/></svg></div><div><b>Counterfeit listings</b><span>Fakes reported on Amazon, eBay, Etsy and other stores</span></div></div>
+  </div></div>
+</section>
+
+<!-- 21.4-25.6 s: plans -->
+<section class="sc" style="--in:21.4s;--out:25.6s">
+  <div class="hd"><div class="kick u" style="--d:21.6s">Simple monthly plans</div><div class="big u" style="--d:21.8s">Pick the plan that <em>fits.</em></div></div>
+  <div class="stage"><div class="plans">
+    <div class="card plan u" style="--d:22.3s"><div><div class="nm">Creator</div><div class="ds">Courses and digital products</div></div><div class="pr">$50<small>/MO</small></div></div>
+    <div class="card plan hl u" style="--d:22.8s"><div><div class="nm">Brand Starter</div><div class="ds">One brand · 20 team reports a month</div></div><div class="pr">$149<small>/MO</small></div></div>
+    <div class="card plan u" style="--d:23.3s"><div><div class="nm">Brand Growth</div><div class="ds">Up to 3 brands · 60 team reports</div></div><div class="pr">$299<small>/MO</small></div></div>
+  </div></div>
+</section>
+
+<!-- 25.6-30 s: end card -->
+<section class="sc end" style="--in:25.6s;--out:99s">
+  <div class="logo p" style="--d:25.7s" data-logo="spin"></div>
+  <h2 class="u" style="--d:26s">Find copies daily. <em>Takedowns, filed for you.</em></h2>
+  <div class="cta p" style="--d:26.9s">Get protected</div>
+  <div class="url u" style="--d:27.3s">www.sentryvo.com</div>
+</section>
+
+<div class="vig"></div>
+<script src="brand2026.js"></script>
+<script>
+// Nine example copies (made-up), each on a different kind of site. Seven get removed.
+const WHERE = [['Free PDF download', 'PDF'], ['Telegram channel', 'TG'], ['Fake online store', '$'], ['Counterfeit listing', '!'], ['Torrent site', 'TR'], ['Google result', 'G'], ['Impersonator account', '@'], ['Re-upload', '↻'], ['Forum thread', '#']];
+const ORDER = [4, 0, 7, 2, 5, 8, 1, 6, 3];
+const REMOVED = 7;
+const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const T = { found: [], removed: [] };
+const box = document.getElementById('tiles');
+WHERE.forEach(([w, ic], i) => {
+  const k = ORDER.indexOf(i);
+  const d = 4.6 + k * 0.32, f = 9.4 + k * 0.28, s = 11.9 + k * 0.1, r = k < REMOVED ? 12.9 + k * 0.3 : 99;
+  T.found.push(f); if (r < 99) T.removed.push(r);
+  const el = document.createElement('div');
+  el.className = 'tile';
+  el.style.cssText = `--d:${d}s;--f:${f}s;--s:${s}s;--r:${r}s`;
+  el.innerHTML = `<div class="ic">${ic}</div><div class="nm">${w}</div><div class="ring"></div><span class="st f">FOUND</span><span class="st n">NOTICE SENT</span><span class="st rm">REMOVED</span><div class="dim"></div><div class="ok">${tick}</div>`;
+  box.appendChild(el);
+});
+window.CUES = { pop: WHERE.map((_, i) => 4.6 + ORDER.indexOf(i) * 0.32).sort((a, b) => a - b), found: T.found.slice().sort((a, b) => a - b), removed: T.removed.slice().sort((a, b) => a - b) };
+const nf = document.getElementById('nf'), nr = document.getElementById('nr');
+onFrame((t) => { nf.textContent = T.found.filter((x) => x <= t).length; nr.textContent = T.removed.filter((x) => x <= t).length; });
+window.DURATION = 30;
+</script>
+</body></html>

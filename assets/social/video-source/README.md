@@ -78,3 +78,18 @@ ffmpeg -framerate 30 -i lframes/f%05d.jpg -i music.m4a -map 0:v -map 1:a -c:v li
 ```
 
 Needs Node with Playwright (Chromium), Python 3 with numpy, and ffmpeg.
+
+## 2026 videos (navy and cobalt design)
+
+Shared look: `brand2026.css` and `brand2026.js` (`#land` switch, logo, `renderAt`).
+The finished MP4s are not kept in the repo; rebuild them with these files.
+
+- Video 7, brand film (30 s): `promo7.html`, music `make_music7.py`.
+  `node record.js "$PWD/promo7.html" frames frames 30 1080x1920` (and `#land` at 1920x1080), then ffmpeg with the music.
+- Video 8, account creation walkthrough (56 s): `record-signup.js`. It drives the real pages against a
+  local copy of the server on a test database (API, WEBHOOK_SECRET and DB env vars), so the account is
+  really created, paid for with a signed test webhook, and logged into. Music: `make_music3.py <events.json>`.
+- Video 9, how SentryVo works (42 s): `promo9.html`, music `make_music9.py`.
+
+LinkedIn profile pictures and covers: `../render-linkedin-2026.js <outdir>`.
+All names, links and numbers in these videos are made-up examples.

@@ -17,10 +17,13 @@
     "exceljs": "^4.4.0",
     "express": "^4.19.2",
     "express-rate-limit": "^7.4.0",
-    "node-cron": "^3.0.3",
+    "node-cron": "^4.6.0",
     "node-fetch": "^2.7.0",
-    "nodemailer": "^6.9.14",
+    "nodemailer": "^10.6.8",
     "pg": "^8.12.0",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

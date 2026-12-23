@@ -68,13 +68,13 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
 <link rel="icon" type="image/png" href="assets/logo-icon.png?v=2">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
 <link rel="canonical" href="https://www.sentryvo.com/index.html">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="home.css?v=3">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -148,326 +148,252 @@
 }
 </script>
 </head>
-<body>
+<body class="cg">
 
+<div class="cg-top"><div class="wrap"><span>Brand protection and DMCA takedown service</span><span class="cg-hide-sm"><a href="mailto:support@sentryvo.com">support@sentryvo.com</a> · Replies within 1 business day</span></div></div>
 <header class="site-header">
   <div class="wrap nav">
     <a href="index.html" class="logo">
-      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--rust)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--rust)"/></svg><span>SentryVo</span>
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--cg-acc)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--cg-acc)"/></svg><span>SentryVo</span>
     </a>
     <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">MENU</button>
     <nav class="nav-links">
+      <a href="index.html#services">Services</a>
       <a href="index.html#how-it-works">How It Works</a>
-      <a href="index.html#features">Features</a>
       <a href="pricing.html">Pricing</a>
       <a href="agencies.html">For Agencies</a>
       <a href="blog.html">Blog</a>
       <a href="login.html">Login</a>
     </nav>
-    <a href="register.html" class="nav-cta">Get Protected</a>
+    <a href="register.html" class="nav-cta cg-shine">Get Protected</a>
   </div>
 </header>
 
 <main class="home" id="top">
-  <section class="h-hero">
-    <div class="wrap h-hero-grid">
-      <div>
-        <span class="h-label">Brand &amp; content protection</span>
-        <h1>
-          <span class="ln"><span class="redact" style="--d:.25s">Find</span> <span class="redact" style="--d:.4s">copies daily.</span></span>
-          <span class="ln gone"><span class="redact" style="--d:.6s">Takedowns,</span> <span class="redact" style="--d:.75s">filed for you.</span></span>
-        </h1>
-        <p class="h-lede">SentryVo searches Google, Telegram and file-sharing sites for unauthorised copies of the products, product photos and content you sell on <span class="rotator" id="h-rot"><span class="on">Shopify</span><span>Amazon</span><span>Etsy</span><span>Gumroad</span><span>Teachable</span><span>your own site</span></span>. <b>When we find a copy, we send the takedown notice to the site and its host and keep checking until it's gone.</b> Fake accounts or counterfeit listings? Our team reports those for you.</p>
+  <section class="cg-hero">
+    <div class="cg-blob b1" aria-hidden="true"></div><div class="cg-blob b2" aria-hidden="true"></div><div class="cg-grid" aria-hidden="true"></div>
+    <div class="wrap cg-hero-grid">
+      <div class="cg-hero-copy">
+        <span class="cg-kick cg-in t1"><span class="cg-live"></span>Brand &amp; content protection</span>
+        <h1 class="cg-in t2">Protect your products and brand from <span class="cg-grad">copies, fakes and counterfeits.</span></h1>
+        <p class="cg-lede cg-in t3">SentryVo searches Google, Telegram, marketplaces and file-sharing sites every 6 hours for copies of what you sell. When it finds one, it sends the takedown notice to the site and its host and follows up until it's gone. Fake accounts or counterfeit listings? Our team reports those for you.</p>
 
-        <div class="h-scan free-scan-box">
-          <div class="h-scan-top"><label for="free-scan-input">Free scan</label><span><b>1 per visitor</b> · no account needed</span></div>
-          <div class="h-scan-row">
-            <input type="text" id="free-scan-input" placeholder="Product title or creator name" autocomplete="off">
-            <button id="free-scan-btn" class="btn btn-primary" type="button">Scan free</button>
+        <div class="cg-scan free-scan-box cg-in t4">
+          <div class="cg-scan-top"><label for="free-scan-input">Run a free scan</label><span>1 per visitor · no account needed</span></div>
+          <div class="cg-scan-row">
+            <input type="text" id="free-scan-input" placeholder="Product title, brand or creator name" autocomplete="off">
+            <button id="free-scan-btn" class="btn btn-primary cg-shine" type="button">Scan free</button>
           </div>
-          <p id="free-scan-note">One free scan per visitor. No account needed.</p>
+          <p id="free-scan-note">See what's out there in a few seconds. No card needed.</p>
           <div id="free-scan-results" class="hidden"></div>
         </div>
-        <p class="h-trust">Ready for full protection? <a href="pricing.html">Creators from $50 →</a> <span class="h-trust-sep">·</span> Brands from <a href="pricing.html">$149 →</a></p>
+
+        <div class="cg-facts cg-in t5">
+          <div><b>Every 6 h</b><span>scan frequency</span></div>
+          <div><b>10+</b><span>source types</span></div>
+          <div><b>7 days</b><span>follow-up cycle</span></div>
+          <div><b>14 days</b><span>refund window</span></div>
+        </div>
       </div>
 
-      <div class="h-console" aria-label="Example case being scanned">
-        <div class="h-console-head"><span>Case · Brand Kit Masterclass</span><span class="h-live"><i></i>Scanning</span></div>
-        <div class="h-radar"><canvas id="h-radar" aria-hidden="true"></canvas></div>
-        <div class="h-feed" id="h-feed">
-          <div class="h-feed-row" data-s="found"><span class="h-dot"></span><span class="u">t.me/freecourses_hub/4829</span><span class="h-badge">Copy found</span></div>
-          <div class="h-feed-row" data-s="sent"><span class="h-dot"></span><span class="u">mega-links.xyz/brand-kit-masterclass</span><span class="h-badge">DMCA sent</span></div>
-          <div class="h-feed-row" data-s="removed"><span class="h-dot"></span><span class="u">freecourse-site.xyz/brand-kit-masterclass</span><span class="h-badge">Removed</span></div>
-          <div class="h-feed-row" data-s="found"><span class="h-dot"></span><span class="u">google.com · 12 image results</span><span class="h-badge">Copy found</span></div>
+      <div class="cg-report cg-glass cg-in t3" aria-label="Example enforcement report">
+        <div class="cg-report-head"><b>Enforcement report · Nova Skincare</b><span class="cg-ok"><span class="cg-live"></span>Active</span></div>
+        <div class="cg-stats">
+          <div><span>Found</span><b class="cg-count" data-n="142">142</b></div>
+          <div><span>Notices sent</span><b class="cg-count" data-n="128">128</b></div>
+          <div><span>Removed</span><b class="cg-count" data-n="97">97</b></div>
         </div>
-        <div class="h-console-foot"><span>Illustrative example</span><span><b id="h-actions">1,006</b> automated actions today</span></div>
+        <table class="cg-table">
+          <thead><tr><th>Infringing link</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr style="--d:.9s"><td class="cg-mono">shop-deals.example/serum-copy</td><td><span class="cg-st g">Removed</span></td></tr>
+            <tr style="--d:1.05s"><td class="cg-mono">t.me/s/dupes_example</td><td><span class="cg-st a">Notice sent</span></td></tr>
+            <tr style="--d:1.2s"><td class="cg-mono">marketplace.example/item/4821</td><td><span class="cg-st b">Found</span></td></tr>
+            <tr style="--d:1.35s"><td class="cg-mono">google.com · 12 image results</td><td><span class="cg-st a">Removal asked</span></td></tr>
+          </tbody>
+        </table>
+        <div class="cg-report-foot"><span>Example report · illustrative numbers</span><a href="dashboard.html">See the dashboard →</a></div>
+      </div>
+    </div>
+
+    <div class="cg-ticker" aria-label="Places we search">
+      <div class="cg-ticker-track" id="cg-ticker">
+        <span>Google Search</span><span>Google Images</span><span>Telegram</span><span>File-sharing sites</span><span>Torrent sites</span><span>Reddit</span><span>Instagram</span><span>Facebook</span><span>TikTok</span><span>YouTube</span><span>Amazon</span><span>eBay</span><span>Etsy</span><span>Shopify stores</span>
       </div>
     </div>
   </section>
 
-  <div class="h-ticker" aria-label="Platforms covered">
-    <div class="h-ticker-track" id="h-ticker">
-      <span>Google Search</span><span>Google Images</span><span>Telegram</span><span>File-sharing sites</span><span>Torrent sites</span><span>Reddit</span><span>Instagram</span><span>Facebook</span><span>TikTok</span><span>YouTube</span><span>Amazon</span><span>eBay</span><span>Etsy</span><span>Shopify stores</span>
-    </div>
-  </div>
-
-  <section class="h-block" id="services">
+  <section class="cg-band" id="services">
     <div class="wrap">
-      <div class="h-head rv">
-        <div><span class="h-label">What we protect</span><h2 style="margin-top:16px">What do you need protected?</h2></div>
+      <div class="cg-head rv">
+        <span class="cg-kick">Services</span>
+        <h2>A complete enforcement service, managed for you.</h2>
         <p>Piracy and image theft are monitored automatically in every plan. Fake accounts and counterfeits are reported by our team in the brand plans.</p>
       </div>
-      <div class="h-svc-grid">
-        <a class="h-svc rv" href="pricing.html">
-          <span class="h-svc-tag">Automated · from $50/mo</span>
+      <div class="cg-svc">
+        <a class="rv" href="pricing.html">
+          <span class="cg-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z M14 3v5h5 M9 13h6 M9 17h4"/></svg></span>
+          <span class="cg-tag">Automated · from $50/mo</span>
           <h3>Piracy of digital products</h3>
-          <p>Free copies of your course, ebook, templates or software on Google, Telegram, file-sharing and torrent sites.</p>
-          <span class="h-svc-go">See plans <span class="ar">→</span></span>
+          <p>Free copies of your course, ebook, templates or software on Google, Telegram, file-sharing and torrent sites, with takedown notices sent and followed up.</p>
         </a>
-        <a class="h-svc rv" href="pricing.html">
-          <span class="h-svc-tag">Automated · from $50/mo</span>
-          <h3>Image and content theft</h3>
-          <p>Your photos, art and product images re-uploaded elsewhere, found by reverse image search even when your name isn't on the page.</p>
-          <span class="h-svc-go">See plans <span class="ar">→</span></span>
+        <a class="rv" href="pricing.html">
+          <span class="cg-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4 M8 11h6"/></svg></span>
+          <span class="cg-tag">Automated · from $50/mo</span>
+          <h3>Image theft and Google removal</h3>
+          <p>Your photos, art and product images re-uploaded elsewhere, found by reverse image search, then taken out of Google search and image results.</p>
         </a>
-        <a class="h-svc team rv" href="pricing.html">
-          <span class="h-svc-tag">Brand plans · from $149/mo</span>
+        <a class="rv team" href="pricing.html">
+          <span class="cg-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4 21c1.4-4 4.4-6 8-6s6.6 2 8 6"/></svg></span>
+          <span class="cg-tag">Brand plans · from $149/mo</span>
           <h3>Fake accounts and impersonation</h3>
-          <p>Accounts and pages pretending to be you or your brand on Instagram, Facebook, TikTok, YouTube and X, reported through each platform's forms.</p>
-          <span class="h-svc-go">See brand plans <span class="ar">→</span></span>
+          <p>Accounts and pages pretending to be you or your brand on Instagram, Facebook, TikTok, YouTube and X, reported by our team through each platform's forms.</p>
         </a>
-        <a class="h-svc team rv" href="pricing.html">
-          <span class="h-svc-tag">Brand plans · from $149/mo</span>
+        <a class="rv team" href="pricing.html">
+          <span class="cg-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z M9 8a3 3 0 0 1 6 0"/></svg></span>
+          <span class="cg-tag">Brand plans · from $149/mo</span>
           <h3>Trademark and counterfeits</h3>
           <p>Fake products and misuse of your brand on Amazon, eBay, Etsy, AliExpress and Shopify stores. Needs a registered trademark.</p>
-          <span class="h-svc-go">See brand plans <span class="ar">→</span></span>
         </a>
       </div>
     </div>
   </section>
 
-  <section class="h-block" id="takedowns">
-    <div class="wrap h-cleanup">
-      <div class="h-cleanup-copy rv">
-        <span class="h-label">Takedowns, live</span>
-        <h2 style="margin-top:16px">Watch a search for your product get cleaned up</h2>
-        <p>Each unauthorised copy is found, sent a DMCA notice, removed by its host and then dropped from the results. Your official store and sales pages stay right where customers can find them.</p>
-        <div class="h-legend"><span class="h-badge" data-s="found">Copy found</span><span class="h-badge" data-s="sent">DMCA sent</span><span class="h-badge" data-s="removed">Removed</span></div>
+  <section class="cg-sec" id="how-it-works">
+    <div class="wrap">
+      <div class="cg-head rv">
+        <span class="cg-kick">How it works</span>
+        <h2>Four steps, fully handled.</h2>
+        <p>Every step runs on its own and is logged in your dashboard.</p>
       </div>
-      <div class="h-browser rv" aria-label="Example: search results being cleaned up">
-        <div class="h-bar"><i></i><i></i><i></i>
-          <div class="h-query"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span id="h-q"></span><span class="h-caret"></span></div>
-        </div>
-        <div class="h-results" id="h-results"></div>
-        <div class="h-browser-foot"><span>Example search · illustrative</span><span>Copies left: <b id="h-left">4</b></span></div>
+      <div class="cg-steps">
+        <div class="cg-flow" aria-hidden="true"></div>
+        <div class="cg-step rv"><span class="cg-num">1</span><h3>Tell us what you sell</h3><p>Your products, brand names and links to your official store pages. Those pages are never reported.</p></div>
+        <div class="cg-step rv"><span class="cg-num">2</span><h3>We scan every 6 hours</h3><p>Google web and images, Telegram, marketplaces, file-sharing and torrent sites. Only verified matches are kept.</p></div>
+        <div class="cg-step rv"><span class="cg-num">3</span><h3>Takedowns go out</h3><p>Notices to the site, then its host, CDN and registrar, repeated every 7 days while the link stays online.</p></div>
+        <div class="cg-step rv"><span class="cg-num">4</span><h3>Watch copies disappear</h3><p>Your dashboard shows what was found, reported, removed and taken out of Google, with a results email.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="h-block" id="how-it-works" style="padding-top:0">
-    <div class="wrap">
-      <div class="h-head rv">
-        <div><span class="h-label">How it works · example case</span><h2 style="margin-top:16px">The first 72 hours of an unauthorised copy</h2></div>
-        <p>This is what happens after an unauthorised copy of a product is posted. Scroll through it. Every step runs on its own and is logged in your dashboard.</p>
+  <section class="cg-band" id="features">
+    <div class="wrap cg-feat">
+      <div class="cg-head rv">
+        <span class="cg-kick">Everything included</span>
+        <h2>One subscription. Every tool.</h2>
+        <p>Plans differ in how many products and names you protect and in what our team does for you. These are in every plan.</p>
+        <a class="btn cg-bo" href="pricing.html">Compare plans <span class="ar">→</span></a>
       </div>
-      <div class="h-casefile">
-        <div class="h-clock" aria-hidden="true">
-          <div class="h-clock-top"><span>Case · Brand Kit Masterclass</span><span>Elapsed</span></div>
-          <div class="h-hour"><span id="h-hr">00</span><small>hrs</small></div>
-          <div class="h-track"><i id="h-trk"></i></div>
-          <div><span class="h-badge" id="h-chip" data-s="found">Copy posted</span></div>
-          <p class="h-clock-desc" id="h-cdesc">Someone uploads your product or its photos to another site and posts it with your product title.</p>
+      <ul class="cg-list">
+        <li class="rv"><b>Verified matches only</b><span>A result must name your product or you, or match your images, so you aren't flooded with noise.</span></li>
+        <li class="rv"><b>Reverse image search</b><span>Daily Google Lens searches with your own images find re-uploads even when the page never names you.</span></li>
+        <li class="rv"><b>Image fingerprints</b><span>Resized, watermarked or flipped copies still match. The images themselves are deleted.</span></li>
+        <li class="rv"><b>Real takedowns</b><span>Site, then host, then CDN and domain registrar, every 7 days while the link stays online.</span></li>
+        <li class="rv"><b>Your pages protected</b><span>The official product pages you list at sign-up are never reported, including their image servers.</span></li>
+        <li class="rv"><b>Honest results</b><span>Separate counts for reported, removal requested, removed and still online, plus an Excel export.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="cg-sec" id="pricing">
+    <div class="wrap">
+      <div class="cg-head center rv">
+        <span class="cg-kick">Plans and pricing</span>
+        <h2>Creators pay one simple price. Brands pay for the work we do.</h2>
+        <p>Billed monthly. Cancel any time. 14-day refund on your first payment.</p>
+      </div>
+      <div class="cg-plans">
+        <div class="cg-plan rv">
+          <span class="cg-for">For content creators</span>
+          <h3>Creator</h3>
+          <p class="cg-who">One creator selling digital products. Copyright protection only.</p>
+          <div class="cg-price">$50<small> per month</small></div>
+          <ul>
+            <li>15 product titles, 15 names</li>
+            <li>500 image fingerprints</li>
+            <li>Scans every 6 hours, daily image search</li>
+            <li>Automated takedown notices and Google removal</li>
+            <li>Escalation to host, CDN and registrar</li>
+            <li>Weekly results email</li>
+            <li class="no">Fake accounts and counterfeits</li>
+          </ul>
+          <a class="btn cg-bo" href="register.html?plan=creator">Select Creator</a>
+        </div>
+        <div class="cg-plan pop rv">
+          <span class="cg-badge">Recommended for brands</span>
+          <span class="cg-for">For brands and online stores</span>
+          <h3>Brand Starter</h3>
+          <p class="cg-who">One brand or store that needs copies, fakes and impostors handled.</p>
+          <div class="cg-price">$149<small> per month</small></div>
+          <ul>
+            <li>Everything in Creator</li>
+            <li>1 brand or store, 25 products</li>
+            <li>Marketplace checks on Amazon, eBay and Etsy</li>
+            <li>20 fake account or counterfeit reports a month, done by our team</li>
+            <li>Monthly case report</li>
+          </ul>
+          <a class="btn btn-primary cg-shine" href="register.html?plan=brand_starter">Select Brand Starter</a>
+        </div>
+        <div class="cg-plan rv">
+          <span class="cg-for">For brands and online stores</span>
+          <h3>Brand Growth</h3>
+          <p class="cg-who">Brands selling on several marketplaces and social platforms.</p>
+          <div class="cg-price">$299<small> per month</small></div>
+          <ul>
+            <li>Everything in Brand Starter</li>
+            <li>Up to 3 brands or stores, 100 products</li>
+            <li>Social impersonation checks</li>
+            <li>60 reports a month, done by our team</li>
+            <li>Priority support, case report every 2 weeks</li>
+          </ul>
+          <a class="btn cg-bo" href="register.html?plan=brand_growth">Select Brand Growth</a>
+        </div>
+      </div>
+      <div class="cg-ent rv">
+        <span><b>Enterprise</b> · from $600 a month · unlimited brands and products, report volume to fit, a dedicated contact</span>
+        <a class="btn cg-bo" href="contact.html?topic=brand">Get a quote <span class="ar">→</span></a>
+      </div>
+      <p class="cg-fine rv">By subscribing you agree to our <a href="terms.html">Terms of Service</a>, <a href="privacy.html">Privacy Policy</a> and <a href="refund.html">Refund Policy</a>. Counterfeit reports need a registered trademark; without one, brands still get copyright takedowns for stolen photos and listings. We can't guarantee removal, because each host and platform decides. To sign up, you share links to your official product pages as proof of ownership, never the copies themselves. Run an agency? <a href="agencies.html">See agency plans</a>.</p>
+    </div>
+  </section>
+
+  <section class="cg-band" id="faq">
+    <div class="wrap">
+      <div class="cg-head rv"><span class="cg-kick">FAQ</span><h2>Before you get protected</h2></div>
+      <div class="cg-faq">
+        <div>
+          <details open><summary>How fast are copies removed?</summary><p>Confirmed copies typically trigger an automated DMCA notice within 24 hours of detection. We cannot guarantee removal, because each host decides whether to act. More complex cases, like disputed ownership or unresponsive hosts, are escalated and followed up manually.</p></details>
+          <details><summary>Which platforms do you cover?</summary><p>Google web and image search, Telegram, Reddit, forums, file-sharing, torrent and pirate course sites, wherever your original is sold: Gumroad, Teachable, Kajabi, Etsy, YouTube or your own site.</p></details>
+          <details><summary>What do you scan for?</summary><p>The product titles, brand names and usernames you give us, searched together with words pirates use, such as "free download", "pdf", "telegram" and "torrent". A result is kept only when its address or title names your product or you, or when it matches one of your image fingerprints.</p></details>
+          <details><summary>Can I cancel anytime?</summary><p>Yes. There's no long-term contract. Cancel any time and protection runs to the end of the period you paid for. Your first payment has a 14-day refund.</p></details>
         </div>
         <div>
-          <article class="h-ev on" data-h="0" data-c="found" data-l="Copy posted"><time>Hour 0</time><div><h3>A copy goes up</h3><p>Someone uploads your product or its photos to another site and posts it with your product title.</p></div></article>
-          <article class="h-ev" data-h="6" data-c="found" data-l="Found"><time>Hour 6</time><div><h3>Found in the next scan</h3><p>Scans run every 6 hours and search Google web and images for every product title and name you track, with words like "free download", "pdf", "telegram" and "torrent".</p></div></article>
-          <article class="h-ev" data-h="7" data-c="found" data-l="Verified"><time>Hour 7</time><div><h3>Checked before reporting</h3><p>The page names your product or you in its address or title, or matches one of your image fingerprints. Your own sales pages are always skipped.</p></div></article>
-          <article class="h-ev" data-h="8" data-c="sent" data-l="Host identified"><time>Hour 8</time><div><h3>Real host identified</h3><p>We look up the hosting provider and domain registrar to find an abuse contact that can actually remove it.</p></div></article>
-          <article class="h-ev" data-h="9" data-c="sent" data-l="DMCA sent"><time>Hour 9</time><div><h3>DMCA notice sent</h3><p>The notice goes to the site or its host without your personal details. Telegram, Reddit and other big platforms go through their official copyright forms instead.</p></div></article>
-          <article class="h-ev" data-h="48" data-c="removed" data-l="Removed"><time>Hour 48</time><div><h3>Host takes it down</h3><p>The daily recheck sees the page is gone and marks the copy as removed.</p></div></article>
-          <article class="h-ev" data-h="72" data-c="removed" data-l="Delisted"><time>Hour 72</time><div><h3>Removal asked from Google</h3><p>We ask Google to remove the result from search and check again after 7 days, so you see "Not in Google" only when it really is gone.</p></div></article>
+          <details><summary>Do you store my photos?</summary><p>No. If you send us original photos for fingerprint matching, each one is converted into a short fingerprint and the photo itself is discarded. The fingerprint can't be turned back into the image.</p></details>
+          <details><summary>Is this facial recognition?</summary><p>No. Fingerprint matching compares the photo itself, not faces, so it only recognizes copies of the specific photos you provide, including resized, compressed, watermarked or flipped versions. It doesn't identify people and uses no biometric data.</p></details>
+          <details><summary>Will my identity stay private?</summary><p>Your personal information is never included in the public-facing DMCA notice, and account data is kept confidential and encrypted.</p></details>
+          <details><summary>Do I need a registered trademark?</summary><p>Only for counterfeit and brand-misuse reports, because marketplaces like Amazon and eBay ask for the registration number. Piracy, image theft and most fake account reports are based on your copyright, so no trademark is needed.</p></details>
+          <details><summary>How do the brand plans work?</summary><p>Piracy and image theft are monitored automatically, as in the Creator plan. On top of that, our team checks Amazon, eBay, Etsy and social platforms for fakes and files the reports for you, up to your plan's number each month. Before the first report you sign a short letter that lets us act on your behalf. Enterprise is quoted after we look at your case. We can't guarantee removal, because each platform decides.</p></details>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="h-block" id="before-after" style="padding-top:0">
+  <section class="cg-final">
+    <div class="cg-blob b1" aria-hidden="true"></div><div class="cg-blob b2" aria-hidden="true"></div>
     <div class="wrap">
-      <div class="h-head rv">
-        <div><span class="h-label">Before / after</span><h2 style="margin-top:16px">What customers find when they search your product</h2></div>
-        <p>Drag the handle. On the left, search results on day one. On the right, the same search a few weeks into protection.</p>
-      </div>
-      <div class="h-compare rv" id="h-compare">
-        <div class="h-pane">
-          <div class="h-pane-head"><b>Day 1</b><span class="h-badge" data-s="found">5 copies</span></div>
-          <div class="h-row"><span>marlostudio.com/brand-kit-masterclass</span><span class="h-badge" data-s="removed">Official</span></div>
-          <div class="h-row"><span>freecourse-site.xyz/brand-kit-masterclass</span><span class="h-badge" data-s="found">Copy</span></div>
-          <div class="h-row"><span>t.me/freecourses_hub/4829</span><span class="h-badge" data-s="found">Copy</span></div>
-          <div class="h-row"><span>torrent-index.xyz/brand-kit-masterclass</span><span class="h-badge" data-s="found">Copy</span></div>
-          <div class="h-row"><span>pdf-share.xyz/brand-kit-workbook</span><span class="h-badge" data-s="found">Copy</span></div>
-          <div class="h-row"><span>forum.vip/thread/brand-kit-masterclass-mega</span><span class="h-badge" data-s="found">Copy</span></div>
-        </div>
-        <div class="h-pane after" aria-hidden="true">
-          <div class="h-pane-head"><b>Week 4</b><span class="h-badge" data-s="removed">4 removed</span></div>
-          <div class="h-row"><span>marlostudio.com/brand-kit-masterclass</span><span class="h-badge" data-s="removed">Official</span></div>
-          <div class="h-row"><span>marlostudio.gumroad.com/l/brand-kit</span><span class="h-badge" data-s="removed">Official</span></div>
-          <div class="h-row"><span class="ghost">Result removed after a copyright notice</span><span class="h-badge" data-s="removed">Removed</span></div>
-          <div class="h-row"><span class="ghost">Result removed after a copyright notice</span><span class="h-badge" data-s="removed">Removed</span></div>
-          <div class="h-row"><span>forum.vip/thread/brand-kit-masterclass-mega</span><span class="h-badge" data-s="sent">DMCA sent</span></div>
-          <div class="h-row"><span class="ghost">Result removed after a copyright notice</span><span class="h-badge" data-s="removed">Removed</span></div>
-        </div>
-        <span class="h-handle" aria-hidden="true"></span>
-        <input type="range" id="h-cmp" min="0" max="100" value="50" aria-label="Compare day 1 with week 4">
-      </div>
-      <p class="h-note">Illustrative example. Results depend on each host and platform.</p>
-    </div>
-  </section>
-
-  <section class="h-block" id="features" style="padding-top:0">
-    <div class="wrap">
-      <div class="h-head rv">
-        <div><span class="h-label">Everything included</span><h2 style="margin-top:16px">One subscription. Every tool.</h2></div>
-        <p>Every plan includes everything below. Plans differ in how many titles and names you protect, how often we scan, and how far notices escalate.</p>
-      </div>
-      <div class="h-index">
-        <div class="h-ix rv"><h3>Scans every few hours</h3><p>Every 6 hours on every plan: Google web and image search for free-download, PDF, Telegram and torrent copies of every title you track.</p><span class="arr" aria-hidden="true">→</span></div>
-        <div class="h-ix rv"><h3>Verified matches only</h3><p>A result must name your product or you, or match your images. Unrelated pages are dropped, so you aren't flooded with noise.</p><span class="arr" aria-hidden="true">→</span></div>
-        <div class="h-ix rv"><h3>Reverse image search</h3><p>We search Google Lens with your own images (daily on every plan), so re-uploads of your photos, art or course covers are found even when the page never names you. Only verified copies are reported.</p><span class="arr" aria-hidden="true">→</span></div>
-        <div class="h-ix rv"><h3>Image fingerprints</h3><p>Your images become 64-bit fingerprints (500 on Creator, 1,000 on Brand Starter, 3,000 on Brand Growth). Resized, watermarked or flipped copies still match. The images themselves are deleted.</p><span class="arr" aria-hidden="true">→</span></div>
-        <div class="h-ix rv"><h3>Real takedowns</h3><p>The notice goes to the site, then its hosting provider, then its CDN and domain registrar, every 7 days while the link stays online.</p><span class="arr" aria-hidden="true">→</span></div>
-        <div class="h-ix rv"><h3>Your pages protected</h3><p>The official product pages you list at signup are never reported, including their image servers.</p><span class="arr" aria-hidden="true">→</span></div>
-        <div class="h-ix rv"><h3>Honest results</h3><p>Separate counts for reported, Google removal requested, removed and still online, every link's history, an Excel export, and a monthly or weekly results email.</p><span class="arr" aria-hidden="true">→</span></div>
-      </div>
-      <div class="h-odo-row rv" id="h-odos">
-        <div class="h-odo-cell"><div class="h-odo" data-n="24">24</div><small>Hours a day monitored</small></div>
-        <div class="h-odo-cell"><div class="h-odo" data-n="8">8</div><small>Notices per link while it stays online</small></div>
-        <div class="h-odo-cell"><div class="h-odo" data-n="7">7</div><small>Days between repeat notices</small></div>
-        <div class="h-odo-cell"><div class="h-odo" data-n="5">5</div><small>Bits that may differ in a match</small></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="h-block h-pricing" id="pricing">
-    <div class="wrap">
-      <div class="h-head rv">
-        <div><span class="h-label">Pricing</span><h2 style="margin-top:16px">Creators pay one simple price. Brands pay for the work we do.</h2></div>
-        <p>The difference is the service, not the number of products. Fake accounts, counterfeits and marketplace checks are in the brand plans only. 14-day refund on your first payment, cancel any time.</p>
-      </div>
-      <div class="h-tracklabels" aria-hidden="true"><span class="c">For content creators</span><span class="b">For brands and online stores</span></div>
-      <div class="h-tickets four">
-        <div class="h-ticket creator rv">
-          <div class="t-top">
-            <span class="t-track">For creators</span>
-            <span class="t-name">Creator</span>
-            <div class="h-price"><span>$</span><div class="h-odo">50</div><span class="per">per month</span></div>
-            <p class="t-sub">One creator selling digital products. Copyright protection only.</p>
-          </div>
-          <div class="h-perf"></div>
-          <div class="t-body">
-            <ul>
-              <li>15 product titles, 15 names</li>
-              <li>500 image fingerprints</li>
-              <li>Scans every 6 hours, daily image search</li>
-              <li>Automated takedown notices and Google removal</li>
-              <li>Escalation to host, CDN and registrar</li>
-              <li>Weekly results email</li>
-              <li class="no">Fake accounts and counterfeits</li>
-            </ul>
-            <a class="btn" href="register.html?plan=creator">Get protected <span class="ar">→</span></a>
-          </div>
-        </div>
-        <div class="h-ticket  rv">
-          <div class="t-top">
-            <span class="t-track">For brands</span>
-            <span class="t-name">Brand Starter</span>
-            <div class="h-price"><span>$</span><div class="h-odo">149</div><span class="per">per month</span></div>
-            <p class="t-sub">One brand or store that needs copies, fakes and impostors handled.</p>
-          </div>
-          <div class="h-perf"></div>
-          <div class="t-body">
-            <ul>
-              <li>Everything in Creator</li>
-              <li>1 brand or store, 25 products</li>
-              <li>Marketplace checks on Amazon, eBay and Etsy</li>
-              <li>20 fake account or counterfeit reports a month, done by our team</li>
-              <li>Monthly case report</li>
-            </ul>
-            <a class="btn" href="register.html?plan=brand_starter">Get protected <span class="ar">→</span></a>
-          </div>
-        </div>
-        <div class="h-ticket best rv">
-          <span class="h-stub">Most popular</span>
-          <div class="t-top">
-            <span class="t-track">For brands</span>
-            <span class="t-name">Brand Growth</span>
-            <div class="h-price"><span>$</span><div class="h-odo">299</div><span class="per">per month</span></div>
-            <p class="t-sub">Brands selling on several marketplaces and social platforms.</p>
-          </div>
-          <div class="h-perf"></div>
-          <div class="t-body">
-            <ul>
-              <li>Everything in Brand Starter</li>
-              <li>Up to 3 brands or stores, 100 products</li>
-              <li>Social impersonation checks</li>
-              <li>60 reports a month, done by our team</li>
-              <li>Priority support, case report every 2 weeks</li>
-            </ul>
-            <a class="btn" href="register.html?plan=brand_growth">Get protected <span class="ar">→</span></a>
-          </div>
-        </div>
-        <div class="h-ticket dark rv">
-          <div class="t-top">
-            <span class="t-track">For brands</span>
-            <span class="t-name">Enterprise</span>
-            <div class="h-price"><span>$</span><div class="h-odo">600</div><span class="per">+ per month</span></div>
-            <p class="t-sub">Starting price. For many brands or high report volumes.</p>
-          </div>
-          <div class="h-perf"></div>
-          <div class="t-body">
-            <ul>
-              <li>Everything in Brand Growth</li>
-              <li>Unlimited brands and products</li>
-              <li>Report volume to fit</li>
-              <li>Dedicated contact</li>
-            </ul>
-            <a class="btn" href="contact.html?topic=brand">Get a quote <span class="ar">→</span></a>
-          </div>
-        </div>
-      </div>
-      <p class="h-proof rv">By subscribing you agree to our <a href="terms.html" style="color:var(--rust);">Terms of Service</a>, <a href="privacy.html" style="color:var(--rust);">Privacy Policy</a> and <a href="refund.html" style="color:var(--rust);">Refund Policy</a>. Counterfeit reports need a registered trademark; without one, brands still get copyright takedowns for stolen photos and listings. We can't guarantee removal, because each host and platform decides.</p>
-      <p class="h-proof rv" style="margin-top:10px !important">To sign up, you share links to your official product pages as proof of ownership, never the copies themselves. Our scans find the copies for you. Run an agency? <a href="agencies.html" style="color:var(--rust);font-weight:600">See agency plans</a>.</p>
-    </div>
-  </section>
-
-  <section class="h-block" id="faq">
-    <div class="wrap">
-      <div class="h-head rv"><div><span class="h-label">FAQ</span><h2 style="margin-top:16px">Before you get protected</h2></div></div>
-      <div class="h-faq">
+      <div class="cg-final-box cg-glass rv">
+        <div class="cg-radar" aria-hidden="true"><i></i></div>
         <div>
-          <details open><summary>How fast are copies removed?</summary><div class="a"><div><p>Confirmed copies typically trigger an automated DMCA notice within 24 hours of detection. We cannot guarantee removal, because each host decides whether to act. More complex cases, like disputed ownership or unresponsive hosts, are escalated and followed up manually.</p></div></div></details>
-          <details><summary>Which platforms do you cover?</summary><div class="a"><div><p>Google web and image search, Telegram, Reddit, forums, file-sharing, torrent and pirate course sites, wherever your original is sold: Gumroad, Teachable, Kajabi, Etsy, YouTube or your own site.</p></div></div></details>
-          <details><summary>What do you scan for?</summary><div class="a"><div><p>The product titles, brand names and usernames you give us, searched together with words pirates use, such as "free download", "pdf", "telegram" and "torrent". A result is kept only when its address or title names your product or you, or when it matches one of your image fingerprints.</p></div></div></details>
-          <details><summary>Can I cancel anytime?</summary><div class="a"><div><p>Yes. There's no long-term contract. Cancel any time and protection runs to the end of the period you paid for. Your first payment has a 14-day refund.</p></div></div></details>
+          <span class="cg-kick">Start free</span>
+          <h2>Find out what's out there today</h2>
+          <p>Your first scan is free and takes a few seconds. No account, no card.</p>
         </div>
-        <div>
-          <details><summary>Do you store my photos?</summary><div class="a"><div><p>No. If you send us original photos for fingerprint matching, each one is converted into a short fingerprint and the photo itself is discarded. The fingerprint can't be turned back into the image.</p></div></div></details>
-          <details><summary>Is this facial recognition?</summary><div class="a"><div><p>No. Fingerprint matching compares the photo itself, not faces, so it only recognizes copies of the specific photos you provide, including resized, compressed, watermarked or flipped versions. It doesn't identify people and uses no biometric data.</p></div></div></details>
-          <details><summary>Will my identity stay private?</summary><div class="a"><div><p>Your personal information is never included in the public-facing DMCA notice, and account data is kept confidential and encrypted.</p></div></div></details>
-          <details><summary>Do I need a registered trademark?</summary><div class="a"><div><p>Only for counterfeit and brand-misuse reports, because marketplaces like Amazon and eBay ask for the registration number. Piracy, image theft and most fake account reports are based on your copyright, so no trademark is needed.</p></div></div></details>
-          <details><summary>How do the brand plans work?</summary><div class="a"><div><p>Piracy and image theft are monitored automatically, as in the Creator plan. On top of that, our team checks Amazon, eBay, Etsy and social platforms for fakes and files the reports for you, up to your plan's number each month. Before the first report you sign a short letter that lets us act on your behalf. Enterprise is quoted after we look at your case. We can't guarantee removal, because each platform decides.</p></div></div></details>
+        <div class="cg-final-cta">
+          <a class="btn btn-primary cg-shine" href="#top" data-focus-scan>Run my free scan <span class="ar">→</span></a>
+          <a class="btn cg-bg" href="pricing.html">View plans</a>
         </div>
       </div>
     </div>
-  </section>
-
-  <section class="h-final">
-    <div class="wrap">
-      <span class="h-label">Start free</span>
-      <h2>Find out what's out there today</h2>
-      <p>Your first scan is free and takes a few seconds. No account, no card.</p>
-      <a class="btn btn-primary" href="#top">Run my free scan <span class="ar">→</span></a>
-    </div>
-    <div class="h-big-mq" aria-hidden="true"><div id="h-bigmq"><span>Found</span><span>Reported</span><span>Removed</span><span>Found</span><span>Reported</span><span>Removed</span></div></div>
   </section>
 </main>
 
@@ -514,6 +440,6 @@
 </footer>
 
 <script src="script.js"></script>
-<script src="home.js"></script>
+<script src="home.js?v=3"></script>
 </body>
 </html>

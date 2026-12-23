@@ -78,7 +78,7 @@ Follow-up/escalation notices, impersonator (fake account) search, managed top pl
 
 ## Design (2026-10 redesign)
 - Shared tokens, fonts (Unbounded / Instrument Sans / Martian Mono), buttons and the Radar Sweep logo live in `style.css`; light by default, dark via `prefers-color-scheme`.
-- Homepage-only sections and animations: `home.css` + `home.js` (classes prefixed `h-`). The real free scan still runs through `script.js` (`#free-scan-*` ids).
+- Homepage-only sections and animations: `home.css` + `home.js` (classes prefixed `cg-` since the 2026-12-23 redesign; `<body class="cg">`). The real free scan still runs through `script.js` (`#free-scan-*` ids).
 - Logo files: `assets/favicon.svg`, `assets/logo-mark.svg`, `assets/logo-icon.png` (512px app icon), `assets/logo-full.png` (1200×630 share image). `logo-nav.png` and `logo-full-trimmed.png` are no longer used.
 
 ## Sales partner referrals (Lemon Squeezy affiliates)
@@ -240,3 +240,12 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
   - The API sends nosniff, X-Frame-Options DENY, HSTS and Referrer-Policy headers, and hides X-Powered-By.
   - Upgraded sharp 0.35 (it decodes images downloaded from pirate sites), nodemailer 10 and node-cron 4; Node 20.9+ required (`engines`). Photo fingerprints are identical on the new sharp.
   - Remaining npm audit findings all come through exceljs (zip reading); SentryVo only writes Excel files, so they are not reachable.
+
+## Homepage redesign: corporate + glass (2026-12-23)
+- Chosen from the design templates (Combo B). Only `index.html`, `home.css` and `home.js` changed; every other page keeps `style.css` as before.
+- Look: dark navy hero (#0A1630) with drifting blue/teal glows, a faint grid and frosted glass panels; white and light grey (#F6F8FB) sections below; IBM Plex Sans/Mono on the homepage only. `body.cg` resets the style.css colour variables, so the homepage looks the same in the system's dark mode.
+- Sections and ids: top info bar, sticky dark header (same `.nav-toggle`/`.nav-links` markup, so the script.js mobile menu works), hero with the free scan box as the main action (`#free-scan-*` ids unchanged) plus a glass "Example report" panel labelled as illustrative, ticker of places we search, `#services`, `#how-it-works` (4 steps), `#features` (6 included tools), `#pricing` (Creator / Brand Starter, marked "Recommended for brands" / Brand Growth, Enterprise row, legal note), `#faq` (native `<details>`), final free scan band, footer.
+- Plan buttons still go to `register.html?plan=creator|brand_starter|brand_growth`; Enterprise to `contact.html?topic=brand`. JSON-LD (organisation, offers, FAQ) unchanged.
+- home.js: header shadow on scroll, ticker duplication, the example report's count-up, "Run my free scan" focuses the scan box, scroll reveals. All animation stops with prefers-reduced-motion.
+- Removed from the homepage: radar console, search clean-up demo, 72-hour case file, before/after slider, odometers.
+- Checked with Playwright at 1440 and 390 px: no console errors, no sideways scroll, mobile menu opens and closes, free scan results render (mocked API).

@@ -7,48 +7,56 @@
 <meta name="description" content="Create your SentryVo account to protect your course, ebook, photos or art from piracy, with automated DMCA takedown notices.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
 <link rel="icon" type="image/png" href="assets/logo-icon.png?v=2">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
 <link rel="canonical" href="https://www.sentryvo.com/register.html">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css?v=5">
 </head>
-<body>
+<body class="cg cg-form-page">
 
+<div class="cg-top"><div class="wrap"><span>Brand protection and DMCA takedown service</span><span class="cg-hide-sm"><a href="mailto:support@sentryvo.com">support@sentryvo.com</a> · Replies within 1 business day</span></div></div>
 <header class="site-header">
   <div class="wrap nav">
     <a href="index.html" class="logo">
-      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--rust)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--rust)"/></svg><span>SentryVo</span>
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--cg-acc)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--cg-acc)"/></svg><span>SentryVo</span>
     </a>
     <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">MENU</button>
     <nav class="nav-links">
+      <a href="index.html#services">Services</a>
       <a href="index.html#how-it-works">How It Works</a>
-      <a href="index.html#features">Features</a>
       <a href="pricing.html">Pricing</a>
       <a href="agencies.html">For Agencies</a>
       <a href="blog.html">Blog</a>
       <a href="login.html">Login</a>
     </nav>
-    <a href="register.html" class="nav-cta">Get Protected</a>
+    <a href="login.html" class="nav-cta cg-shine">Log in</a>
   </div>
 </header>
 
-<section class="page-header">
-  <div class="wrap" style="text-align:center;">
-    <span class="eyebrow" style="justify-content:center;">Get Protected</span>
-    <h1>Create your account &amp; start scanning.</h1>
-    <p class="lede" style="margin:14px auto 0;">Pick your plan, tell us where to look, and you'll be taken to our payment provider's secure checkout to complete payment.</p>
-  </div>
-</section>
+<main id="top">
+  <section class="cg-hero cg-hero-sm cg-hero-form">
+    <div class="cg-blob b1" aria-hidden="true"></div><div class="cg-blob b2" aria-hidden="true"></div><div class="cg-grid" aria-hidden="true"></div>
+    <div class="wrap cg-page-head">
+      <span class="cg-kick cg-in t1"><span class="cg-live"></span>Get protected</span>
+      <h1 class="cg-in t2">Create your account <span class="cg-grad">and start scanning.</span></h1>
+      <p class="cg-lede cg-in t3">Pick your plan and tell us where to look. Then you'll go to our payment provider's secure checkout to pay.</p>
+      <ol class="cg-progress cg-in t4" aria-label="Sign-up steps">
+        <li class="on"><b>1</b>Your details</li>
+        <li><b>2</b>Secure checkout</li>
+        <li><b>3</b>Your dashboard</li>
+      </ol>
+    </div>
+  </section>
 
-<section>
-  <div class="wrap" style="max-width:960px;">
-    <div class="pay-panel" style="background:var(--paper-2); border:1px solid var(--line); box-shadow:0 30px 60px -40px var(--shadow); border-radius:16px; padding:44px;">
-      <div class="pay-grid">
-        <div>
-          <h3 style="margin-bottom:18px;">01 — Account &amp; Case Details</h3>
-          <form id="order-form">
+  <section class="cg-form-sec">
+    <div class="wrap cg-form-grid">
+      <div class="cg-card cg-in t3">
+        <h2 class="cg-card-title">Account and case details</h2>
+        <p class="cg-card-sub">Takes about 3 minutes. Everything can be changed later from your dashboard.</p>
+        <form id="order-form">
             <div class="field">
               <label for="plan-select">Plan</label>
               <select id="plan-select" required>
@@ -107,7 +115,8 @@
             </div>
             <div class="field">
               <label for="mobile">Mobile number</label>
-              <input type="tel" id="mobile" placeholder="03XXXXXXXXX" required autocomplete="tel">
+              <input type="tel" id="mobile" placeholder="+1 555 123 4567" required autocomplete="tel">
+              <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Include your country code.</p>
             </div>
             <div class="field">
               <label for="password">Create a password</label>
@@ -146,30 +155,34 @@
             <p class="confirm-note" style="font-size:.78rem; margin-top:8px;">14-day refund on your first payment. Cancel any time; protection runs to the end of the paid period.</p>
             <p class="confirm-note" id="checkout-status" style="min-height:1.2em; font-size:.82rem; color:var(--text-low); margin-top:12px;"></p>
           </form>
-        </div>
+      </div>
 
-        <div>
-          <h3 style="margin-bottom:18px;">02 — How it works</h3>
-          <div class="bank-card" style="background:rgba(246,242,236,.04); border:1px dashed var(--line); padding:24px; border-radius:12px;">
-            <div class="bank-row" style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line-soft); font-size:.85rem;"><span style="color:var(--text-low); text-transform:uppercase; letter-spacing:.06em; font-size:.7rem;">Step 1</span><span>Submit this form</span></div>
-            <div class="bank-row" style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line-soft); font-size:.85rem;"><span style="color:var(--text-low); text-transform:uppercase; letter-spacing:.06em; font-size:.7rem;">Step 2</span><span>Redirect to the secure checkout</span></div>
-            <div class="bank-row" style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line-soft); font-size:.85rem;"><span style="color:var(--text-low); text-transform:uppercase; letter-spacing:.06em; font-size:.7rem;">Step 3</span><span>Enter card details there</span></div>
-            <div class="bank-row" style="display:flex; justify-content:space-between; padding:10px 0; font-size:.85rem;"><span style="color:var(--text-low); text-transform:uppercase; letter-spacing:.06em; font-size:.7rem;">Step 4</span><span>Land on your new dashboard</span></div>
-          </div>
-          <p class="confirm-note" style="font-size:.82rem; color:var(--text-low); margin-top:14px;">Card details are entered on our payment provider's own hosted page, never on this site — we never handle or store that data.</p>
-          <p class="confirm-note" style="font-size:.82rem; color:var(--text-low); margin-top:10px;">Only submit links to <strong>your own</strong> content here — this is what proves ownership when we file a takedown on your behalf. Unauthorised copies are what our daily scans find automatically; you don't need to submit those yourself.</p>
-          <p class="confirm-note" style="font-size:.82rem; color:var(--text-low); margin-top:10px;"><strong>Optional — photo fingerprint matching:</strong> after you sign up, send us 20 or more of your original photos and we'll set up matching, so re-uploaded copies are flagged as a <em>Verified match</em>. We keep only a short fingerprint of each photo, never the photo itself.</p>
-
+      <aside class="cg-side">
+        <div class="cg-side-box cg-in t4">
+          <h3>How it works</h3>
+          <ol class="cg-side-steps">
+            <li><b>1</b><span>Submit this form</span></li>
+            <li><b>2</b><span>Go to the secure checkout</span></li>
+            <li><b>3</b><span>Enter your card details there</span></li>
+            <li><b>4</b><span>Land on your new dashboard</span></li>
+          </ol>
+          <ul class="cg-side-notes">
+            <li><b>Secure payment.</b> Card details go on our payment provider's own page, never on this site. We never handle or store them.</li>
+            <li><b>Only your own links.</b> Your official product pages prove you own the work when we file a takedown. Our scans find the copies, so you don't submit those.</li>
+            <li><b>Optional photo matching.</b> After sign-up, send us 20 or more original photos. We keep only a short fingerprint of each, never the photo.</li>
+          </ul>
+          <div class="cg-side-trust"><span>14-day refund</span><span>Cancel any time</span></div>
           <div id="order-result" class="ref-code hidden" style="flex-direction:column; align-items:flex-start; gap:10px; margin-top:18px; padding:14px 16px; background:rgba(245,88,107,.12); border:1px solid var(--rust); border-radius:8px; font-family:var(--font-head); font-size:.9rem;">
             <span id="ref-code-value">—</span>
             <span id="order-summary" style="font-size:.78rem; color:var(--text-low);"></span>
           </div>
         </div>
-      </div>
+        <p class="cg-side-help">Questions before you sign up? <a href="contact.html">Contact us</a> or <a href="pricing.html">compare plans</a>.</p>
+      </aside>
     </div>
-    <p style="text-align:center; margin-top:20px; font-size:.9rem; color:var(--text-low);">Already have an account? <a href="login.html" style="color:var(--rust);">Log in</a></p>
-  </div>
-</section>
+    <p class="cg-switch">Already have an account? <a href="login.html">Log in</a></p>
+  </section>
+</main>
 
 <footer class="site-footer">
   <div class="wrap">
@@ -182,6 +195,7 @@
 </footer>
 
 <script src="script.js"></script>
+<script src="home.js?v=5"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     const planSelect = document.getElementById('plan-select');

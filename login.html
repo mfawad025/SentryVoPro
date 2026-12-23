@@ -7,32 +7,52 @@
   <meta name="description" content="Log in to your SentryVo dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
 <link rel="icon" type="image/png" href="assets/logo-icon.png?v=2">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
 <link rel="canonical" href="https://www.sentryvo.com/login.html">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css?v=5">
 </head>
-<body>
+<body class="cg cg-form-page">
 
+<div class="cg-top"><div class="wrap"><span>Brand protection and DMCA takedown service</span><span class="cg-hide-sm"><a href="mailto:support@sentryvo.com">support@sentryvo.com</a> · Replies within 1 business day</span></div></div>
 <header class="site-header">
   <div class="wrap nav">
     <a href="index.html" class="logo">
-      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--rust)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--rust)"/></svg><span>SentryVo</span>
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--cg-acc)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--cg-acc)"/></svg><span>SentryVo</span>
     </a>
+    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">MENU</button>
     <nav class="nav-links">
+      <a href="index.html#services">Services</a>
+      <a href="index.html#how-it-works">How It Works</a>
       <a href="pricing.html">Pricing</a>
+      <a href="agencies.html">For Agencies</a>
+      <a href="blog.html">Blog</a>
+      <a href="login.html" aria-current="page" class="on">Login</a>
     </nav>
-    <a href="register.html" class="nav-cta">Get Protected</a>
+    <a href="register.html" class="nav-cta cg-shine">Get Protected</a>
   </div>
 </header>
 
-<section style="padding:90px 0;">
-  <div class="wrap" style="max-width:420px;">
-    <div style="background:var(--paper-2); border:1px solid var(--line); box-shadow:0 30px 60px -40px var(--shadow); border-radius:16px; padding:40px;">
-      <h2 style="text-align:center; margin-bottom:6px;">Welcome back</h2>
-      <p class="lede" style="text-align:center; margin:0 auto 28px; font-size:.95rem;">Log in to your SentryVo dashboard.</p>
+<main id="top" class="cg-auth">
+  <div class="cg-blob b1" aria-hidden="true"></div><div class="cg-blob b2" aria-hidden="true"></div><div class="cg-grid" aria-hidden="true"></div>
+  <div class="wrap cg-auth-grid">
+    <div class="cg-auth-copy cg-in t1">
+      <span class="cg-kick"><span class="cg-live"></span>Client login</span>
+      <h1>Welcome back.</h1>
+      <p class="cg-lede">Log in to see what was found, reported and removed since your last visit.</p>
+      <ul class="cg-auth-list">
+        <li>Every link's status and history</li>
+        <li>Google removal results</li>
+        <li>Excel export of your cases</li>
+      </ul>
+    </div>
+    <div class="cg-card cg-auth-card cg-in t2">
+      <div class="cg-auth-logo" aria-hidden="true"><svg class="logo-mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:#1D4ED8"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:#1D4ED8"/></svg></div>
+      <h2 class="cg-card-title">Log in to SentryVo</h2>
+      <p class="cg-card-sub">Use the email and password you signed up with.</p>
       <form id="login-form">
         <div class="field">
           <label for="login-email">Email address</label>
@@ -45,15 +65,11 @@
         <button type="submit" class="btn btn-primary btn-block" id="login-submit">Log In</button>
         <p class="confirm-note" id="login-status" style="min-height:1.2em; font-size:.82rem; color:var(--text-low); margin-top:12px; text-align:center;"></p>
       </form>
-      <p style="text-align:center; font-size:.85rem; color:var(--text-low); margin-top:18px;">
-        <a href="forgot-password.html" style="color:var(--rust);">Forgot password?</a>
-      </p>
-      <p style="text-align:center; font-size:.85rem; color:var(--text-low); margin-top:8px;">
-        Don't have an account? <a href="register.html" style="color:var(--rust);">Get protected</a>
-      </p>
+      <p class="cg-auth-links"><a href="forgot-password.html">Forgot password?</a></p>
+      <p class="cg-auth-links">Don't have an account? <a href="register.html">Get protected</a></p>
     </div>
   </div>
-</section>
+</main>
 
 <footer class="site-footer">
   <div class="wrap">
@@ -66,6 +82,7 @@
 </footer>
 
 <script src="script.js"></script>
+<script src="home.js?v=5"></script>
 <script>
   document.getElementById('login-form').addEventListener('submit', async function(e){
     e.preventDefault();

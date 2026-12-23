@@ -7,34 +7,37 @@
 <meta name="description" content="Create your SentryVo agency account and protect the courses, ebooks, photos and art of the creators and brands you manage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
 <link rel="icon" type="image/png" href="assets/logo-icon.png?v=2">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
 <link rel="canonical" href="https://www.sentryvo.com/register-agency.html">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css?v=6">
 </head>
-<body>
+<body class="cg cg-inner cg-form-page">
 
+<div class="cg-top"><div class="wrap"><span>Brand protection and DMCA takedown service</span><span class="cg-hide-sm"><a href="mailto:support@sentryvo.com">support@sentryvo.com</a> · Replies within 1 business day</span></div></div>
 <header class="site-header">
   <div class="wrap nav">
     <a href="index.html" class="logo">
-      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--rust)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--rust)"/></svg><span>SentryVo</span>
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:var(--cg-acc)"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:var(--cg-acc)"/></svg><span>SentryVo</span>
     </a>
     <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">MENU</button>
     <nav class="nav-links">
+      <a href="index.html#services">Services</a>
       <a href="index.html#how-it-works">How It Works</a>
-      <a href="index.html#features">Features</a>
       <a href="pricing.html">Pricing</a>
-      <a href="agencies.html" style="color:var(--ink);">For Agencies</a>
+      <a href="agencies.html" class="on">For Agencies</a>
       <a href="blog.html">Blog</a>
       <a href="login.html">Login</a>
     </nav>
-    <a href="register.html" class="nav-cta">Get Protected</a>
+    <a href="register.html" class="nav-cta cg-shine">Get Protected</a>
   </div>
 </header>
 
-<section class="page-header">
+<section class="page-header cg-ph">
+  <div class="cg-blob b1" aria-hidden="true"></div><div class="cg-blob b2" aria-hidden="true"></div><div class="cg-grid" aria-hidden="true"></div>
   <div class="wrap" style="text-align:center;">
     <span class="eyebrow" style="justify-content:center;">Agency Signup</span>
     <h1>Set up your agency account.</h1>
@@ -70,7 +73,7 @@
             </div>
             <div class="field">
               <label for="mobile">Mobile number</label>
-              <input type="tel" id="mobile" placeholder="03XXXXXXXXX" required autocomplete="tel">
+              <input type="tel" id="mobile" placeholder="+1 555 123 4567" required autocomplete="tel">
             </div>
             <div class="field">
               <label for="password">Create a password</label>
@@ -128,6 +131,7 @@
 </footer>
 
 <script src="script.js"></script>
+<script src="home.js?v=6"></script>
 <script>
   (function () {
     const params = new URLSearchParams(window.location.search);

@@ -6,6 +6,23 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasIO = 'IntersectionObserver' in window;
 
+  // Phone menu on pages that don't load script.js (checkout, success,
+  // failure). script.js defines initFreeScan and handles the menu itself.
+  if (typeof window.initFreeScan !== 'function') {
+    const toggle = document.querySelector('.nav-toggle');
+    const links = document.querySelector('.nav-links');
+    if (toggle && links) {
+      const setOpen = (open) => {
+        links.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.textContent = open ? 'CLOSE' : 'MENU';
+      };
+      toggle.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!links.classList.contains('open')); });
+      document.addEventListener('click', (e) => { if (links.classList.contains('open') && !links.contains(e.target)) setOpen(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+    }
+  }
+
   // Header gets a stronger background once the page scrolls
   const header = document.querySelector('.site-header');
   const onScroll = () => header && header.classList.toggle('scrolled', scrollY > 10);

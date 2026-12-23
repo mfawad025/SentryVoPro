@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="brand2026.css">
 <style>
 /* Video 7 (30 s): "Find copies daily. Takedowns, filed for you." Brand film in the 2026 navy and cobalt design. */
@@ -9,25 +9,25 @@
 .mark .r1{ stroke-dasharray:170; stroke-dashoffset:170; animation:draw 1.3s cubic-bezier(.6,0,.2,1) .2s forwards; }
 .mark .r2{ stroke-dasharray:95; stroke-dashoffset:95; animation:draw 1.1s cubic-bezier(.6,0,.2,1) .5s forwards; }
 .mark .wedge,.mark .dot{ opacity:0; animation:fadeIn .5s ease 1.1s forwards; }
-.s1 .line{ font:800 90px/1.04 var(--head); letter-spacing:-.05em; }
+.s1 .line{ font:700 90px/1.04 var(--head); letter-spacing:-.03em; }
 .s1 .line em{ font-style:normal; color:var(--cobalt); }
 
 .tiles{ display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; gap:22px; height:100%; }
 .tile{ position:relative; border-radius:26px; background:var(--panel); border:1px solid var(--line); padding:26px; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;
   opacity:0; animation:pop .5s var(--ease) var(--d) both; }
-.tile .ic{ width:56px; height:56px; border-radius:16px; background:rgba(110,149,255,.14); display:grid; place-items:center; color:var(--cobalt); font:700 26px/1 var(--head); }
+.tile .ic{ width:56px; height:56px; border-radius:16px; background:rgba(127,163,255,.14); display:grid; place-items:center; color:var(--cobalt); font:700 26px/1 var(--head); }
 .tile .nm{ font:600 27px/1.2 var(--body); }
 .tile .st{ position:absolute; top:22px; right:22px; font:500 16px/1 var(--mono); letter-spacing:.1em; padding:9px 12px; border-radius:999px; opacity:0; }
-.tile .f{ background:rgba(110,149,255,.18); color:var(--cobalt); animation:fadeIn .25s ease var(--f) both, fadeOut .2s ease var(--s) forwards; }
+.tile .f{ background:rgba(127,163,255,.18); color:var(--cobalt); animation:fadeIn .25s ease var(--f) both, fadeOut .2s ease var(--s) forwards; }
 .tile .n{ background:rgba(242,163,58,.18); color:var(--amber); animation:fadeIn .25s ease var(--s) both, fadeOut .2s ease var(--r) forwards; }
 .tile .rm{ background:rgba(47,207,180,.18); color:var(--teal); animation:fadeIn .25s ease var(--r) both; }
 .tile .ring{ position:absolute; inset:0; border-radius:26px; border:3px solid var(--cobalt); opacity:0; animation:fadeIn .2s ease var(--f) both, fadeOut .3s ease var(--r) forwards; }
 .tile .dim{ position:absolute; inset:0; background:rgba(11,18,32,.62); opacity:0; animation:fadeIn .4s ease var(--r) both; }
-.tile .ok{ position:absolute; left:50%; top:50%; width:84px; height:84px; margin:-42px 0 0 -42px; border-radius:50%; background:var(--teal); color:#0B1220; display:grid; place-items:center; opacity:0; animation:pop .45s var(--ease) var(--r) both; }
+.tile .ok{ position:absolute; left:50%; top:50%; width:84px; height:84px; margin:-42px 0 0 -42px; border-radius:50%; background:var(--teal); color:#0A1630; display:grid; place-items:center; opacity:0; animation:pop .45s var(--ease) var(--r) both; }
 .tile .ok svg{ width:44px; height:44px; }
 .count{ position:absolute; left:80px; right:80px; bottom:110px; display:flex; gap:22px; z-index:5; }
 .count .card{ flex:1; padding:24px 30px; display:flex; align-items:baseline; gap:16px; }
-.count b{ font:800 64px/1 var(--head); }
+.count b{ font:700 64px/1 var(--head); }
 .count span{ font:500 22px/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
 
 .feats{ display:flex; flex-direction:column; gap:22px; height:100%; justify-content:center; }
@@ -41,13 +41,13 @@
 .plan{ padding:34px 38px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
 .plan .nm{ font:700 40px/1.1 var(--head); letter-spacing:-.03em; }
 .plan .ds{ margin-top:10px; font:500 24px/1.3 var(--body); color:var(--dim); }
-.plan .pr{ font:800 64px/1 var(--head); letter-spacing:-.04em; white-space:nowrap; }
+.plan .pr{ font:700 64px/1 var(--head); letter-spacing:-.025em; white-space:nowrap; }
 .plan .pr small{ font:500 22px/1 var(--mono); color:var(--dim); letter-spacing:.06em; }
 .plan.hl{ border-color:var(--cobalt); background:linear-gradient(135deg, rgba(37,86,232,.22), var(--panel) 60%); }
 
 .end{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:44px; }
 .end .logo{ width:200px; height:200px; }
-.end h2{ font:800 96px/1.02 var(--head); letter-spacing:-.05em; max-width:900px; }
+.end h2{ font:700 96px/1.02 var(--head); letter-spacing:-.03em; max-width:900px; }
 .end h2 em{ font-style:normal; color:var(--cobalt); }
 .cta{ font:700 38px/1 var(--body); background:var(--cobalt2); color:#fff; padding:30px 50px; border-radius:999px; box-shadow:0 20px 60px -10px rgba(37,86,232,.7); }
 .url{ font:500 34px/1 var(--mono); letter-spacing:.1em; color:var(--dim); }
@@ -66,7 +66,7 @@
 
 <!-- 0-3.6 s: logo + statement -->
 <section class="sc s1" style="--in:0s;--out:3.4s">
-  <svg class="mark" viewBox="0 0 64 64"><circle class="r1" cx="32" cy="32" r="26" fill="none" stroke="#EAF0F8" stroke-width="4.5"/><circle class="r2" cx="32" cy="32" r="14.5" fill="none" stroke="#EAF0F8" stroke-opacity=".35" stroke-width="4"/><path class="wedge" d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" fill="#6E95FF"/><circle class="dot" cx="46" cy="42" r="3.2" fill="#EAF0F8"/><circle class="dot" cx="32" cy="32" r="5" fill="#6E95FF"/></svg>
+  <svg class="mark" viewBox="0 0 64 64"><circle class="r1" cx="32" cy="32" r="26" fill="none" stroke="#EAF0FA" stroke-width="4.5"/><circle class="r2" cx="32" cy="32" r="14.5" fill="none" stroke="#EAF0FA" stroke-opacity=".35" stroke-width="4"/><path class="wedge" d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" fill="#7FA3FF"/><circle class="dot" cx="46" cy="42" r="3.2" fill="#EAF0FA"/><circle class="dot" cx="32" cy="32" r="5" fill="#7FA3FF"/></svg>
   <div><div class="line u" style="--d:1.2s">Your products sell.</div><div class="line u" style="--d:2s"><em>So do the copies.</em></div></div>
 </section>
 
@@ -89,10 +89,10 @@
 <section class="sc" style="--in:15.4s;--out:21.4s">
   <div class="hd"><div class="kick u" style="--d:15.6s">What we do</div><div class="big u" style="--d:15.8s">One service. <em>Four ways</em> to protect your brand.</div></div>
   <div class="stage"><div class="feats">
-    <div class="card feat u" style="--d:16.4s;--c:#6E95FF"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div><div><b>DMCA takedowns</b><span>Notices sent to the site and its host, followed up until the copy is gone</span></div></div>
-    <div class="card feat u" style="--d:17.2s;--c:#2FCFB4"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></div><div><b>Google removal</b><span>Copies taken out of Google search and image results</span></div></div>
-    <div class="card feat u" style="--d:18s;--c:#F2A33A"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4l4 4M21 4l-4 4"/></svg></div><div><b>Fake accounts</b><span>Impersonators reported on social media by our team</span></div></div>
-    <div class="card feat u" style="--d:18.8s;--c:#F2A33A"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M9 11l6 6M15 11l-6 6"/></svg></div><div><b>Counterfeit listings</b><span>Fakes reported on Amazon, eBay, Etsy and other stores</span></div></div>
+    <div class="card feat u" style="--d:16.4s;--c:#7FA3FF"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div><div><b>DMCA takedowns</b><span>Notices sent to the site and its host, followed up until the copy is gone</span></div></div>
+    <div class="card feat u" style="--d:17.2s;--c:#5FE3C0"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></div><div><b>Google removal</b><span>Copies taken out of Google search and image results</span></div></div>
+    <div class="card feat u" style="--d:18s;--c:#F7C47A"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4l4 4M21 4l-4 4"/></svg></div><div><b>Fake accounts</b><span>Impersonators reported on social media by our team</span></div></div>
+    <div class="card feat u" style="--d:18.8s;--c:#F7C47A"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M9 11l6 6M15 11l-6 6"/></svg></div><div><b>Counterfeit listings</b><span>Fakes reported on Amazon, eBay, Etsy and other stores</span></div></div>
   </div></div>
 </section>
 

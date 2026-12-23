@@ -58,28 +58,28 @@ const OVERLAY = `(() => {
     r.innerHTML = \`<style>
       *{box-sizing:border-box;margin:0}
       .cap{position:absolute;left:50%;\${VERT ? 'bottom:150px' : 'bottom:26px'};transform:translateX(-50%);width:max-content;max-width:\${VERT ? '400px' : '900px'};
-        display:flex;align-items:center;gap:\${VERT ? 10 : 14}px;background:rgba(14,26,43,.95);color:#EAF0F8;border-radius:999px;
-        padding:\${VERT ? '9px 16px 9px 9px' : '11px 24px 11px 11px'};box-shadow:0 18px 40px -14px rgba(14,26,43,.55);border:1px solid rgba(234,240,248,.12)}
-      .num{flex:none;width:\${VERT ? 34 : 40}px;height:\${VERT ? 34 : 40}px;border-radius:50%;background:#2556E8;color:#fff;display:grid;place-items:center;
-        font:700 \${VERT ? 14 : 16}px Unbounded,'Arial Black',sans-serif}
-      .txt{font:600 \${VERT ? 14.5 : 19}px/1.25 'Instrument Sans',system-ui,sans-serif;white-space:normal}
+        display:flex;align-items:center;gap:\${VERT ? 10 : 14}px;background:linear-gradient(160deg,rgba(28,44,82,.94),rgba(10,22,48,.94));color:#EAF0FA;border-radius:999px;backdrop-filter:blur(14px);
+        padding:\${VERT ? '9px 16px 9px 9px' : '11px 24px 11px 11px'};box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 18px 40px -14px rgba(10,22,48,.6);border:1px solid rgba(255,255,255,.18)}
+      .num{flex:none;width:\${VERT ? 34 : 40}px;height:\${VERT ? 34 : 40}px;border-radius:50%;background:linear-gradient(180deg,#3B6CF5,#1D4ED8);color:#fff;display:grid;place-items:center;
+        font:700 \${VERT ? 15 : 17}px 'IBM Plex Sans',sans-serif}
+      .txt{font:500 \${VERT ? 14.5 : 19}px/1.25 'IBM Plex Sans',system-ui,sans-serif;white-space:normal}
       .dots{position:absolute;left:50%;\${VERT ? 'bottom:134px' : 'bottom:8px'};transform:translateX(-50%);display:flex;gap:6px}
       .dots i{display:block;width:6px;height:6px;border-radius:3px;background:rgba(14,26,43,.22)}
-      .dots i.on{width:18px;background:#2556E8}
+      .dots i.on{width:18px;background:#1D4ED8}
       .cur{position:absolute;left:0;top:0;width:0;height:0}
       .arrow{position:absolute;left:-3px;top:-2px;width:26px;height:26px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
       .touch{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:rgba(14,26,43,.28);border:2.5px solid rgba(255,255,255,.95);box-shadow:0 4px 12px rgba(0,0,0,.25)}
-      .ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:3px solid #2556E8}
-      .card{position:absolute;inset:0;background:#0E1A2B;color:#EAF0F8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;
-        background-image:radial-gradient(circle at 50% 42%, rgba(37,86,232,.32), transparent 55%)}
-      .card .k{font:500 \${VERT ? 11 : 13}px 'Martian Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#6E95FF;margin-bottom:18px}
-      .card h1{font:700 \${VERT ? 30 : 50}px/1.08 Unbounded,'Arial Black',sans-serif;letter-spacing:-.02em;max-width:14ch}
-      .card p{font:500 \${VERT ? 16 : 21}px/1.4 'Instrument Sans',sans-serif;color:#B9C6D8;margin-top:18px;max-width:30ch}
-      .card .s{font:500 \${VERT ? 10.5 : 12}px 'Martian Mono',monospace;color:#8A98AE;margin-top:26px;letter-spacing:.06em}
-      .card .logo{width:\${VERT ? 84 : 110}px;height:\${VERT ? 84 : 110}px;margin-bottom:22px;color:#EAF0F8}
-      .card .url{margin-top:24px;font:600 \${VERT ? 15 : 20}px 'Martian Mono',monospace;background:#2556E8;color:#fff;border-radius:999px;padding:12px 24px}
+      .ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:3px solid #3B6CF5}
+      .card{position:absolute;inset:0;background:#0A1630;color:#EAF0FA;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;
+        background-image:radial-gradient(40% 32% at 22% 18%, rgba(29,78,216,.6), transparent 70%),radial-gradient(42% 34% at 84% 86%, rgba(14,159,138,.4), transparent 70%),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px}
+      .card .k{font:600 \${VERT ? 11 : 13}px 'IBM Plex Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7FA3FF;margin-bottom:18px}
+      .card h1{font:700 \${VERT ? 32 : 54}px/1.08 'IBM Plex Sans',sans-serif;letter-spacing:-.025em;max-width:14ch}
+      .card p{font:400 \${VERT ? 16 : 21}px/1.45 'IBM Plex Sans',sans-serif;color:#B7C3D8;margin-top:18px;max-width:30ch}
+      .card .s{font:500 \${VERT ? 10.5 : 12}px 'IBM Plex Mono',monospace;color:#9FB0CC;margin-top:26px;letter-spacing:.06em}
+      .card .logo{width:\${VERT ? 84 : 110}px;height:\${VERT ? 84 : 110}px;margin-bottom:22px;color:#EAF0FA}
+      .card .url{margin-top:24px;font:600 \${VERT ? 15 : 20}px 'IBM Plex Mono',monospace;background:linear-gradient(180deg,#3B6CF5,#1D4ED8);box-shadow:0 10px 26px -10px rgba(29,78,216,.9);color:#fff;border-radius:999px;padding:12px 24px}
     </style><div class="cap"><div class="num"></div><div class="txt"></div></div><div class="dots"></div>
-      <div class="cur"><svg class="arrow" viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.6 L11 13.4 L17.5 13.4 Z" fill="#fff" stroke="#0E1A2B" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="touch"></div><div class="ring"></div></div>
+      <div class="cur"><svg class="arrow" viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.6 L11 13.4 L17.5 13.4 Z" fill="#fff" stroke="#0A1630" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="touch"></div><div class="ring"></div></div>
       <div class="card"></div>\`;
     window.__demoRoot = r;
   }
@@ -201,7 +201,15 @@ const TOTAL_STEPS = 8;
         await page.waitForTimeout(200);
       }
     }
-    await page.screenshot({ path: path.join(OUT, `f${String(frame).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 90 });
+    // a screenshot taken while a click is changing the page can hang: give up on it, wait for the new page, redraw
+    for (let tries = 0; ; tries++) {
+      try { await page.screenshot({ path: path.join(OUT, `f${String(frame).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 90, timeout: 4000 }); break; } catch (e) {
+        if (tries > 5) throw e;
+        await page.waitForLoadState('load').catch(() => {});
+        await page.waitForTimeout(300);
+        await syncPage().catch(() => {});
+      }
+    }
     frame++;
     await page.clock.runFor(Math.round((frame * 1000) / FPS) - Math.round(((frame - 1) * 1000) / FPS));
   }
@@ -300,9 +308,9 @@ const TOTAL_STEPS = 8;
   // 1 — home page, scroll to pricing, pick Brand Starter
   caption(1, 'Go to sentryvo.com and choose a plan');
   await hold(1.2);
-  await scrollToEl('.h-tickets', VERT ? 0.08 : 0.08, 1.6);
+  await scrollToEl('#pricing .cg-plans', VERT ? 0.08 : 0.08, 1.6);
   await hold(0.5);
-  const pick = '.h-ticket a[href="register.html?plan=brand_starter"]';
+  const pick = '.cg-plan a[href="register.html?plan=brand_starter"]';
   await scrollToEl(pick, VERT ? 0.62 : 0.6, 0.8);
   await tap(pick, { after: 0.1 });
   await waitNav('register.html');
@@ -338,7 +346,8 @@ const TOTAL_STEPS = 8;
   await tap('#not-adult');
   await hold(0.3);
   await scrollToEl('#checkout-submit', VERT ? 0.55 : 0.55, 0.7);
-  await tap('#checkout-submit', { after: 0.2 });
+  // no frames while the page leaves for checkout: a screenshot taken mid-navigation can hang
+  await tap('#checkout-submit', { after: 0 });
   await waitNav('polar.sh');
 
   // 6 — payment (title card; the real account is marked paid by a signed webhook)
@@ -381,7 +390,7 @@ const TOTAL_STEPS = 8;
   caption(8, 'Log in to see copies found, notices sent and removals');
   await type('#login-email', DEMO.email, 34);
   await type('#login-password', DEMO.password, 34);
-  await tap('#login-submit', { after: 0.1 });
+  await tap('#login-submit', { after: 0 });
   await waitNav('dashboard.html');
   await hold(1.8);
   await scrollToEl('#activity-rows', VERT ? 0.2 : 0.18, 1.4);

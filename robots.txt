@@ -1,22 +1,9 @@
+# SentryVo robots.txt
+# Every page may be crawled. Private pages (dashboards, admin tools, checkout,
+# password reset, payment results) carry <meta name="robots" content="noindex">,
+# which Google can only see if crawling is allowed, so they are NOT blocked here.
 User-agent: *
-Allow: /
-
-# Private/account pages — not useful in search results, and dashboard
-# pages should never be indexed since they're meant to show a logged-in
-# user's own data, not public content.
-Disallow: /dashboard.html
-Disallow: /agency-dashboard.html
-Disallow: /admin-add-client.html
-Disallow: /admin-prospects.html
-Disallow: /reset-password.html
-Disallow: /success.html
-Disallow: /failure.html
-Disallow: /admin-edit-aliases.html
-Disallow: /admin-end-service.html
-Disallow: /admin-fingerprints.html
-Disallow: /admin-google-delist.html
-Disallow: /admin-site-emails.html
-Disallow: /checkout.html
-Disallow: /forgot-password.html
+Disallow: /server/
+Disallow: /assets/social/video-source/
 
 Sitemap: https://www.sentryvo.com/sitemap.xml

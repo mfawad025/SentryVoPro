@@ -169,7 +169,13 @@ async function requireAuth(req, res, next) {
 //   3. Site-wide: a hard daily cap so anonymous traffic can't eat the
 //      Serper.dev quota your paying subscribers' daily scans
 //      depend on. Adjust FREE_SCAN_DAILY_SITE_CAP in .env as your quota allows.
-const FREE_SCAN_COOKIE_NAME = 'sv_free_scan_used';
+// FREE_SCAN_ROUND: change it (in Render's environment settings) to give
+// every visitor a new free scan, e.g. after new scan features. It is part
+// of the cookie name and of the visitor hash, so earlier cookies and
+// free_scans rows simply stop counting; nothing is deleted. Round 2 was the
+// reset when the brand (marketplace) option was added.
+const FREE_SCAN_ROUND = String(process.env.FREE_SCAN_ROUND || '2').replace(/[^a-z0-9]/gi, '').slice(0, 20) || '2';
+const FREE_SCAN_COOKIE_NAME = `sv_free_scan_used_r${FREE_SCAN_ROUND}`;
 const FREE_SCAN_USED_MESSAGE = 'You have already used your free scan. Sign up for full protection to see every result and get automatic takedowns.';
 
 const freeScanPerIpLimiter = rateLimit({
@@ -182,7 +188,7 @@ const freeScanPerIpLimiter = rateLimit({
 
 function freeScanVisitorHash(req) {
   const salt = process.env.FREE_SCAN_SALT || process.env.ADMIN_SECRET_KEY || 'sentryvo-free-scan';
-  return crypto.createHash('sha256').update(`${salt}:${req.ip}`).digest('hex');
+  return crypto.createHash('sha256').update(`${salt}:r${FREE_SCAN_ROUND}:${req.ip}`).digest('hex');
 }
 
 let siteWideScanCount = 0;

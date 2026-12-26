@@ -221,7 +221,6 @@ function initFreeScan() {
   // just shows returning visitors the right state without a wasted request.
   const USED_KEY = 'sv_free_scan_used';
   const markUsed = () => {
-    try { localStorage.setItem(USED_KEY, '1'); } catch (e) { /* storage blocked */ }
     input.disabled = true;
     btn.disabled = true;
     btn.textContent = 'Scan Used';
@@ -238,9 +237,10 @@ function initFreeScan() {
     if (r) r.checked = true;
   }
   syncMode();
-  let alreadyUsed = false;
-  try { alreadyUsed = localStorage.getItem(USED_KEY) === '1'; } catch (e) { /* storage blocked */ }
-  if (alreadyUsed) markUsed();
+  // The server decides whether a visitor still has a free scan (it can give
+  // everyone a new one, see FREE_SCAN_ROUND), so an old browser flag no
+  // longer blocks the box; it is only cleared here.
+  try { localStorage.removeItem(USED_KEY); } catch (e) { /* storage blocked */ }
 
   async function runScan() {
     if (btn.disabled) return;

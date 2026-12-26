@@ -7,9 +7,18 @@
  * reported or emailed. A flag is only a reason to look: a cheap listing can
  * be a genuine reseller, and only a person can judge that.
  *
- * Cost: about 12 Serper searches per check (each up to 2 credits).
+ * Cost: about 12 Serper searches per check (each up to 2 credits), plus
+ * one Google Lens search per product photo (at most 4).
+ *
+ * Photo search: the admin can give up to 3 links to the brand's own product
+ * photos or product pages. Each photo goes through Google Lens; every match
+ * is downloaded and fingerprinted (fingerprint.js) and counts as the same
+ * photo only if it is within MARKETPLACE_PHOTO_MAX_DISTANCE bits. Copied
+ * photos are a common sign of a counterfeit listing, but authorised
+ * resellers often use the brand's photos too.
  */
 const gs = require('./googleSearch');
+const fingerprint = require('./fingerprint');
 
 // Host suffix -> marketplace name. Matching is on the end of the host, so
 // "ebay.co.uk" and "www.amazon.de" both count.
@@ -29,6 +38,13 @@ const IGNORE_HOSTS = ['youtube.com', 'reddit.com', 'pinterest.com', 'quora.com',
   'lemon8-app.com', 'medium.com', 'substack.com', 'google.com', 'trustpilot.com'];
 const RISKY_WORDS = /\b(replica|replicas|dupe|dupes|1:1|copy|copies|knock-?off|inspired by|imitation|wholesale|bulk|clearance|liquidation|outlet|factory direct)\b/i;
 const MAX_RESULTS = 150;
+const MAX_PHOTO_LINKS = 3;
+const MAX_PHOTOS = 4;
+const MAX_PHOTO_DOWNLOADS = 40;
+const PHOTO_BATCH = 8;
+const PHOTO_MIN_SIZE = 150;
+const PHOTO_MAX_DISTANCE = Math.max(0, Number(process.env.MARKETPLACE_PHOTO_MAX_DISTANCE ?? 5));
+const IMAGE_URL = /\.(jpe?g|png|webp|avif|gif)(\?|#|$)/i;
 
 function cleanList(text, max = 20) {
   return String(text || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).slice(0, max);
@@ -87,6 +103,61 @@ function buildQueries(brand, product) {
   };
 }
 
+// The brand's own product photos: direct image links are used as they
+// are; for a product page, its preview images (og:image and large <img>).
+async function resolvePhotos(links) {
+  const photos = [];
+  for (const link of links.slice(0, MAX_PHOTO_LINKS)) {
+    if (!/^https?:\/\//i.test(link)) continue;
+    const urls = IMAGE_URL.test(link) ? [link] : (await fingerprint.getPageImageUrls(link).catch(() => [])).slice(0, 2);
+    for (const u of urls) if (!photos.includes(u) && photos.length < MAX_PHOTOS) photos.push(u);
+  }
+  return photos;
+}
+
+// Google Lens for each photo, then a fingerprint check of every match.
+// Returns { matches: [{ url, title, verified, distance, photo }], queries, failed, photos }.
+async function searchCopiedPhotos(links, skipHosts) {
+  const photos = await resolvePhotos(links);
+  const out = { matches: [], queries: 0, failed: 0, photos: photos.length };
+  let downloads = MAX_PHOTO_DOWNLOADS;
+  const seen = new Map();
+  for (const photo of photos) {
+    out.queries++;
+    let lens;
+    try { lens = await gs.searchGoogleLens(photo); } catch (err) {
+      out.failed++;
+      console.warn(`Marketplace photo search failed (${photo}):`, err.message);
+      continue;
+    }
+    const ref = await fingerprint.hashImageUrl(photo).catch(() => null);
+    const compareTo = ref ? [ref.hash, ref.flippedHash] : [];
+    const fresh = lens.filter((r) => {
+      const host = hostOf(r.url);
+      if (!host || seen.has(r.url) || skipHosts.some((d) => hostMatches(host, d))) return false;
+      return !IGNORE_HOSTS.some((d) => hostMatches(host, d));
+    });
+    for (let i = 0; i < fresh.length; i += PHOTO_BATCH) {
+      const batch = fresh.slice(i, i + PHOTO_BATCH);
+      const hashes = await Promise.all(batch.map(async (r) => {
+        if (!compareTo.length || downloads <= 0 || !(r.image || r.thumbnail)) return null;
+        downloads--;
+        return (r.image && await fingerprint.hashImageUrl(r.image, { minSize: PHOTO_MIN_SIZE }).catch(() => null))
+          || (r.thumbnail && await fingerprint.hashImageUrl(r.thumbnail, { minSize: PHOTO_MIN_SIZE }).catch(() => null));
+      }));
+      batch.forEach((r, j) => {
+        const distance = fingerprint.bestMatch(hashes[j], compareTo, PHOTO_MAX_DISTANCE);
+        const prev = seen.get(r.url);
+        if (prev && (!prev.verified || distance === null)) return;
+        const m = { url: r.url, title: r.title || '', verified: distance !== null, distance, photo };
+        seen.set(r.url, m);
+      });
+    }
+  }
+  out.matches = [...seen.values()];
+  return out;
+}
+
 /**
  * input: { brand, product, officialSites (text), authorisedSellers (text),
  *          normalPrice (number, same currency as the country), country }
@@ -99,12 +170,16 @@ async function runMarketplaceCheck(input) {
   const official = cleanList(input.officialSites);
   const authorised = cleanList(input.authorisedSellers).map((s) => s.toLowerCase());
   const normalPrice = Number(input.normalPrice) > 0 ? Number(input.normalPrice) : null;
+  const photoLinks = cleanList(input.photoLinks, MAX_PHOTO_LINKS);
   const { web, shopping } = buildQueries(brand, product);
   let failed = 0;
   const guard = (promise, q) => promise.catch((err) => { failed++; console.warn(`Marketplace check query failed ("${q}"):`, err.message); return []; });
-  const [webAnswers, shopAnswers] = await Promise.all([
+  // The brand's own photo pages count as official for the photo search.
+  const photoHosts = [...official, ...photoLinks.map(hostOf).filter(Boolean)];
+  const [webAnswers, shopAnswers, photoSearch] = await Promise.all([
     Promise.all(web.map((q) => guard(gs.searchGoogleWeb(q, { gl }), q))),
     Promise.all(shopping.map((q) => guard(gs.searchGoogleShopping(q, { gl }), q))),
+    photoLinks.length ? searchCopiedPhotos(photoLinks, photoHosts) : Promise.resolve({ matches: [], queries: 0, failed: 0, photos: 0 }),
   ]);
 
   const found = new Map();
@@ -125,6 +200,18 @@ async function runMarketplaceCheck(input) {
   };
   webAnswers.flat().forEach((r) => add(r, 'Google search'));
   shopAnswers.flat().forEach((r) => add(r, 'Google Shopping'));
+  // Photo matches: a copied photo is the reason to show the page, so the
+  // brand name does not have to appear in it. Unconfirmed "similar" matches
+  // are kept only on marketplaces or when the page names the brand.
+  for (const m of photoSearch.matches) {
+    const key = m.url.split('#')[0];
+    const host = hostOf(m.url);
+    const prev = found.get(key);
+    if (prev) { prev.photo = m.verified ? 'verified' : (prev.photo || 'similar'); prev.photoDistance = m.distance; continue; }
+    if (!m.verified && !marketplaceOf(host) && !mentionsBrand(brand, m.title, m.url)) continue;
+    if (found.size >= MAX_RESULTS) break;
+    found.set(key, { url: m.url, title: m.title, snippet: '', seller: '', price: '', host, source: 'Photo search', viaGoogle: false, photo: m.verified ? 'verified' : 'similar', photoDistance: m.distance });
+  }
 
   const token = brandToken(brand);
   const results = [...found.values()].map((r) => {
@@ -156,6 +243,13 @@ async function runMarketplaceCheck(input) {
         flags.push('Shop that is not a marketplace or official site');
         score += 1;
       }
+      if (r.photo === 'verified') {
+        flags.push(`Uses the same photo as the brand's product photo${mentionsBrand(brand, r.title, r.url) ? '' : ', without naming the brand'}`);
+        score += mentionsBrand(brand, r.title, r.url) ? 2 : 3;
+      } else if (r.photo === 'similar') {
+        flags.push('Google Lens: photo looks similar (not confirmed)');
+        score += 1;
+      }
       if (market && HIGH_RISK_MARKETS.includes(market)) {
         flags.push(`${market} listing (fakes are often reported there)`);
         score += 1;
@@ -175,7 +269,13 @@ async function runMarketplaceCheck(input) {
   });
   const order = { review_first: 0, check: 1, no_signs: 2, authorised: 3, official: 4 };
   results.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.site.localeCompare(b.site));
-  return { results, queries: web.length + shopping.length, failed };
+  return {
+    results,
+    queries: web.length + shopping.length + photoSearch.queries,
+    failed: failed + photoSearch.failed,
+    photos: photoSearch.photos,
+    photoMatches: photoSearch.matches.filter((m) => m.verified).length,
+  };
 }
 
-module.exports = { runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries };
+module.exports = { runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };

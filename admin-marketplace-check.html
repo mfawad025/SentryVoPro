@@ -26,7 +26,7 @@
       <p style="font-size:.88rem; color:var(--text-low); margin-bottom:20px;">
         Finds a brand's listings on Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Shopee, TikTok and other shops through Google and Google Shopping, and marks warning signs.
         Use it to find real examples before contacting a brand. A warning is only a reason to look: a cheap listing can be a genuine reseller, so open each link and judge it yourself before calling anything fake.
-        Nothing is saved or reported. Each check uses about 12 Serper searches.
+        Nothing is saved or reported. Each check uses about 12 Serper searches, plus one per product photo.
       </p>
       <form id="mc-form">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px;">
@@ -38,6 +38,8 @@
           <div class="field" style="margin:0;"><label for="mc-price">Normal price (optional)</label><input type="number" id="mc-price" min="0" step="0.01" placeholder="e.g. 20 (same currency)"></div>
           <div class="field" style="margin:0;"><label for="mc-official">Official websites (optional)</label><input type="text" id="mc-official" placeholder="e.g. biodance.com, biodance.co.kr"></div>
         </div>
+        <div class="field" style="margin:14px 0 0;"><label for="mc-photos">Brand's product photos or product pages (optional, up to 3 links, one per line)</label><textarea id="mc-photos" rows="2" placeholder="e.g. https://biodance.com/products/bio-collagen-real-deep-mask"></textarea>
+          <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Searches Google Lens for each photo and checks every match against the original, to find listings using the brand's own photos, even ones that don't name the brand. Authorised resellers often use these photos too.</p></div>
         <div class="field" style="margin:14px 0 0;"><label for="mc-sellers">Authorised sellers (optional, one per line or comma-separated)</label><textarea id="mc-sellers" rows="2" placeholder="e.g. Biodance Official Store, Olive Young, YesStyle"></textarea></div>
         <button type="submit" class="btn btn-primary" id="mc-btn" style="margin-top:14px;">Run marketplace check</button>
       </form>
@@ -102,6 +104,7 @@
       normalPrice: document.getElementById('mc-price').value,
       officialSites: document.getElementById('mc-official').value,
       authorisedSellers: document.getElementById('mc-sellers').value,
+      photoLinks: document.getElementById('mc-photos').value,
     };
     if (!keyEl.value.trim()) return say('Enter the admin key.', false);
     if (!body.brand) return say('Enter a brand name.', false);
@@ -115,7 +118,7 @@
       results = data.results; lastBrand = body.brand;
       document.getElementById('panel').style.display = 'block';
       render();
-      say(`${results.length} listing(s) found for "${body.brand}". ${data.failed ? data.failed + ' of ' + data.queries + ' searches failed. ' : ''}${data.checksLeftToday} check(s) left today.`, true);
+      say(`${results.length} listing(s) found for "${body.brand}". ${data.photos ? data.photoMatches + ' page(s) use the same photo as the ' + data.photos + ' product photo(s) checked. ' : (body.photoLinks.trim() ? 'No product photos could be read from those links. ' : '')}${data.failed ? data.failed + ' of ' + data.queries + ' searches failed. ' : ''}${data.checksLeftToday} check(s) left today.`, true);
     } catch (err) { say(err.message, false); }
     btn.disabled = false; btn.textContent = 'Run marketplace check';
   });

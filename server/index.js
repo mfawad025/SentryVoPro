@@ -355,6 +355,7 @@ app.post('/api/admin/marketplace-check', async (req, res) => {
       product: String(b.product || '').trim().slice(0, 80),
       officialSites: String(b.officialSites || '').slice(0, 1000),
       authorisedSellers: String(b.authorisedSellers || '').slice(0, 2000),
+      photoLinks: String(b.photoLinks || '').slice(0, 2000),
       normalPrice: b.normalPrice,
       country: String(b.country || 'us'),
     });

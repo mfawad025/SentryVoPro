@@ -1,0 +1,181 @@
+/**
+ * Marketplace check (admin only, admin-marketplace-check.html).
+ *
+ * For a brand that is not (yet) a client: search Google for listings of the
+ * brand on marketplaces, Google Shopping and other shops, and mark warning
+ * signs so the admin knows which links to look at first. Nothing is saved,
+ * reported or emailed. A flag is only a reason to look: a cheap listing can
+ * be a genuine reseller, and only a person can judge that.
+ *
+ * Cost: about 12 Serper searches per check (each up to 2 credits).
+ */
+const gs = require('./googleSearch');
+
+// Host suffix -> marketplace name. Matching is on the end of the host, so
+// "ebay.co.uk" and "www.amazon.de" both count.
+const MARKETPLACES = [
+  ['amazon.', 'Amazon'], ['ebay.', 'eBay'], ['walmart.com', 'Walmart'], ['etsy.com', 'Etsy'],
+  ['aliexpress.', 'AliExpress'], ['alibaba.com', 'Alibaba'], ['temu.com', 'Temu'], ['dhgate.com', 'DHgate'],
+  ['shopee.', 'Shopee'], ['lazada.', 'Lazada'], ['tiktok.com', 'TikTok'], ['mercadolibre.', 'Mercado Libre'],
+  ['wish.com', 'Wish'], ['target.com', 'Target'], ['facebook.com', 'Facebook'], ['instagram.com', 'Instagram'],
+  ['poshmark.com', 'Poshmark'], ['mercari.com', 'Mercari'], ['depop.com', 'Depop'], ['vinted.', 'Vinted'],
+  ['carousell.', 'Carousell'], ['rakuten.', 'Rakuten'], ['noon.com', 'Noon'], ['daraz.', 'Daraz'], ['joom.com', 'Joom'],
+];
+// Marketplaces where counterfeits are reported most often; a listing there
+// gets a small extra weight, never a flag on its own.
+const HIGH_RISK_MARKETS = ['AliExpress', 'Alibaba', 'Temu', 'DHgate', 'Wish', 'Joom'];
+// Sites that only talk about products (reviews, news, social posts).
+const IGNORE_HOSTS = ['youtube.com', 'reddit.com', 'pinterest.com', 'quora.com', 'wikipedia.org', 'x.com', 'twitter.com',
+  'lemon8-app.com', 'medium.com', 'substack.com', 'google.com', 'trustpilot.com'];
+const RISKY_WORDS = /\b(replica|replicas|dupe|dupes|1:1|copy|copies|knock-?off|inspired by|imitation|wholesale|bulk|clearance|liquidation|outlet|factory direct)\b/i;
+const MAX_RESULTS = 150;
+
+function cleanList(text, max = 20) {
+  return String(text || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).slice(0, max);
+}
+
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
+}
+
+function hostMatches(host, domain) {
+  const d = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '').toLowerCase();
+  return !!d && (host === d || host.endsWith(`.${d}`));
+}
+
+function marketplaceOf(host) {
+  for (const [suffix, name] of MARKETPLACES) {
+    if (suffix.endsWith('.') ? host.includes(suffix) && (host.startsWith(suffix) || host.includes(`.${suffix}`)) : hostMatches(host, suffix)) return name;
+  }
+  return null;
+}
+
+// "$12.99", "US$ 9", "£4.50", "1,299.00 USD" -> 12.99 / 9 / 4.5 / 1299
+function parsePrice(text) {
+  const m = String(text || '').match(/(?:US\$|\$|£|€|USD|GBP|EUR)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)\s?(?:USD|GBP|EUR)/i);
+  if (!m) return null;
+  const n = Number((m[1] || m[2]).replace(/,/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function brandToken(brand) {
+  return String(brand || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function mentionsBrand(brand, ...fields) {
+  const token = brandToken(brand);
+  if (token.length < 3) return false;
+  return fields.some((f) => String(f || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(token));
+}
+
+function buildQueries(brand, product) {
+  const p = product ? ` "${product}"` : '';
+  const b = `"${brand}"${p}`;
+  return {
+    web: [
+      `${b} site:amazon.com`,
+      `${b} (site:ebay.com OR site:ebay.co.uk OR site:ebay.de)`,
+      `${b} (site:walmart.com OR site:target.com OR site:etsy.com)`,
+      `${b} (site:aliexpress.com OR site:aliexpress.us OR site:temu.com OR site:dhgate.com OR site:alibaba.com)`,
+      `${b} (site:shopee.sg OR site:shopee.com.my OR site:shopee.ph OR site:lazada.sg OR site:lazada.com.ph)`,
+      `${b} (site:tiktok.com OR site:mercari.com OR site:poshmark.com OR site:depop.com)`,
+      `${b} (replica OR dupe OR "1:1" OR wholesale OR clearance)`,
+      `${b} (outlet OR sale OR "official store" OR discount) -site:amazon.com -site:ebay.com`,
+      `"${brand}" shop -site:amazon.com -site:ebay.com -site:walmart.com`,
+    ],
+    shopping: [b, `"${brand}"`],
+  };
+}
+
+/**
+ * input: { brand, product, officialSites (text), authorisedSellers (text),
+ *          normalPrice (number, same currency as the country), country }
+ * Returns { results: [...], queries, failed }.
+ */
+async function runMarketplaceCheck(input) {
+  const brand = String(input.brand || '').trim();
+  const product = String(input.product || '').trim();
+  const gl = /^[a-z]{2}$/i.test(input.country || '') ? input.country.toLowerCase() : 'us';
+  const official = cleanList(input.officialSites);
+  const authorised = cleanList(input.authorisedSellers).map((s) => s.toLowerCase());
+  const normalPrice = Number(input.normalPrice) > 0 ? Number(input.normalPrice) : null;
+  const { web, shopping } = buildQueries(brand, product);
+  let failed = 0;
+  const guard = (promise, q) => promise.catch((err) => { failed++; console.warn(`Marketplace check query failed ("${q}"):`, err.message); return []; });
+  const [webAnswers, shopAnswers] = await Promise.all([
+    Promise.all(web.map((q) => guard(gs.searchGoogleWeb(q, { gl }), q))),
+    Promise.all(shopping.map((q) => guard(gs.searchGoogleShopping(q, { gl }), q))),
+  ]);
+
+  const found = new Map();
+  const add = (r, source) => {
+    if (!r.url || found.size >= MAX_RESULTS) return;
+    const host = hostOf(r.url);
+    // Google Shopping often links to a google.com product page; keep those
+    // and name them by the seller instead.
+    const viaGoogle = source === 'Google Shopping' && hostMatches(host, 'google.com');
+    if (!host || (!viaGoogle && IGNORE_HOSTS.some((d) => hostMatches(host, d)))) return;
+    // Google Shopping links can be Google redirect pages; keep them, but the
+    // brand must still appear in the title.
+    if (!mentionsBrand(brand, r.title, r.snippet, r.url)) return;
+    const key = r.url.split('#')[0];
+    const prev = found.get(key);
+    if (prev) { if (!prev.price && r.price) prev.price = r.price; if (!prev.seller && r.seller) prev.seller = r.seller; return; }
+    found.set(key, { url: r.url, title: r.title || '', snippet: r.snippet || '', seller: r.seller || '', price: r.price || '', host, source, viaGoogle });
+  };
+  webAnswers.flat().forEach((r) => add(r, 'Google search'));
+  shopAnswers.flat().forEach((r) => add(r, 'Google Shopping'));
+
+  const token = brandToken(brand);
+  const results = [...found.values()].map((r) => {
+    const flags = [];
+    let score = 0;
+    const isOfficial = official.some((d) => hostMatches(r.host, d));
+    const market = marketplaceOf(r.host) || (r.viaGoogle ? marketplaceOf(String(r.seller || '').toLowerCase().replace(/[^a-z0-9.]/g, '')) : null);
+    const sellerName = (r.seller || '').toLowerCase();
+    const isAuthorised = !!sellerName && authorised.some((a) => sellerName.includes(a));
+    const priceText = r.price || (r.snippet.match(/(?:US\$|\$|£|€)\s?\d[\d,]*(?:\.\d{1,2})?/) || [''])[0];
+    const price = parsePrice(priceText);
+
+    if (!isOfficial && !isAuthorised) {
+      if (normalPrice && price && price < normalPrice * 0.6) {
+        flags.push(`Price ${priceText} is under 60% of the normal ${normalPrice} (check pack size)`);
+        score += 3;
+      }
+      if (RISKY_WORDS.test(`${r.title} ${r.snippet}`)) {
+        flags.push(`Title or text says "${(`${r.title} ${r.snippet}`.match(RISKY_WORDS) || [''])[0]}"`);
+        score += 2;
+      }
+      if (!market && token.length >= 3 && r.host.replace(/[^a-z0-9]/g, '').includes(token)) {
+        flags.push('Website address uses the brand name but is not an official site');
+        score += 3;
+      } else if (!market && r.viaGoogle && token.length >= 3 && String(r.seller || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(token)) {
+        flags.push('Seller name uses the brand name but is not an official or authorised seller');
+        score += 2;
+      } else if (!market && r.source === 'Google Shopping') {
+        flags.push('Shop that is not a marketplace or official site');
+        score += 1;
+      }
+      if (market && HIGH_RISK_MARKETS.includes(market)) {
+        flags.push(`${market} listing (fakes are often reported there)`);
+        score += 1;
+      }
+    }
+    return {
+      url: r.url,
+      title: r.title,
+      site: market || (r.viaGoogle ? (r.seller || 'Google Shopping') : r.host),
+      seller: r.seller,
+      price: priceText || '',
+      source: r.source,
+      status: isOfficial ? 'official' : isAuthorised ? 'authorised' : score >= 3 ? 'review_first' : score > 0 ? 'check' : 'no_signs',
+      flags,
+      score,
+    };
+  });
+  const order = { review_first: 0, check: 1, no_signs: 2, authorised: 3, official: 4 };
+  results.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.site.localeCompare(b.site));
+  return { results, queries: web.length + shopping.length, failed };
+}
+
+module.exports = { runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries };

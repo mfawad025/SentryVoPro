@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace Check — SentryVo Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="icon" type="image/png" href="assets/logo-icon.png?v=2">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css?v=10">
+</head>
+<body class="cg cg-admin cg-form-page">
+<div class="cg-adminbar"><div class="wrap"><a href="/" class="logo"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:#7FA3FF"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:#7FA3FF"/></svg><span>SentryVo</span></a><span class="cg-admin-tag">Admin</span><nav><a href="admin-add-client.html">Add client</a><a href="admin-edit-aliases.html">Edit names</a><a href="admin-fingerprints.html">Photos</a><a href="admin-google-delist.html">Google delisting</a><a href="admin-site-emails.html">Site emails</a><a href="admin-end-service.html">End service</a><a href="admin-brand-checks.html">Brand checks</a><a href="admin-marketplace-check.html" class="on" aria-current="page">Marketplace check</a><a href="admin-prospects.html">Prospects</a></nav></div></div>
+
+<section style="padding:48px 0;">
+  <div class="wrap" style="max-width:1180px;">
+    <div style="background:var(--paper-2); border:1px solid var(--line); box-shadow:0 30px 60px -40px var(--shadow); border-radius:16px; padding:32px;">
+      <span class="eyebrow">Admin Only — Not Linked From Site Navigation</span>
+      <h2 style="margin:8px 0 6px;">Marketplace check</h2>
+      <p style="font-size:.88rem; color:var(--text-low); margin-bottom:20px;">
+        Finds a brand's listings on Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Shopee, TikTok and other shops through Google and Google Shopping, and marks warning signs.
+        Use it to find real examples before contacting a brand. A warning is only a reason to look: a cheap listing can be a genuine reseller, so open each link and judge it yourself before calling anything fake.
+        Nothing is saved or reported. Each check uses about 12 Serper searches.
+      </p>
+      <form id="mc-form">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px;">
+          <div class="field" style="margin:0;"><label for="admin-key">Admin key</label><input type="password" id="admin-key" autocomplete="off"></div>
+          <div class="field" style="margin:0;"><label for="mc-brand">Brand name</label><input type="text" id="mc-brand" placeholder="e.g. Biodance" required></div>
+          <div class="field" style="margin:0;"><label for="mc-product">Product (optional)</label><input type="text" id="mc-product" placeholder="e.g. Real Deep Mask"></div>
+          <div class="field" style="margin:0;"><label for="mc-country">Country</label>
+            <select id="mc-country"><option value="us">United States</option><option value="gb">United Kingdom</option><option value="de">Germany</option><option value="fr">France</option><option value="ca">Canada</option><option value="au">Australia</option><option value="sg">Singapore</option><option value="my">Malaysia</option><option value="ph">Philippines</option></select></div>
+          <div class="field" style="margin:0;"><label for="mc-price">Normal price (optional)</label><input type="number" id="mc-price" min="0" step="0.01" placeholder="e.g. 20 (same currency)"></div>
+          <div class="field" style="margin:0;"><label for="mc-official">Official websites (optional)</label><input type="text" id="mc-official" placeholder="e.g. biodance.com, biodance.co.kr"></div>
+        </div>
+        <div class="field" style="margin:14px 0 0;"><label for="mc-sellers">Authorised sellers (optional, one per line or comma-separated)</label><textarea id="mc-sellers" rows="2" placeholder="e.g. Biodance Official Store, Olive Young, YesStyle"></textarea></div>
+        <button type="submit" class="btn btn-primary" id="mc-btn" style="margin-top:14px;">Run marketplace check</button>
+      </form>
+      <p class="confirm-note" id="status" style="min-height:1.2em; font-size:.85rem; margin:14px 0;"></p>
+      <div id="panel" style="display:none;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          <div id="counts" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+          <label style="margin-left:auto; display:flex; gap:6px; align-items:center; font-size:.85rem; text-transform:none; letter-spacing:0; font-family:inherit;"><input type="checkbox" id="mc-hide"> Hide listings with no warning signs</label>
+          <button type="button" class="btn" id="mc-csv" style="padding:6px 14px;">Download CSV</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:.86rem;">
+            <thead><tr style="text-align:left; border-bottom:2px solid var(--line);">
+              <th style="padding:8px;">Status</th><th style="padding:8px;">Listing</th><th style="padding:8px;">Site / seller</th><th style="padding:8px;">Price</th><th style="padding:8px;">Warning signs</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="script.js"></script>
+<script>
+  let results = [];
+  let lastBrand = '';
+  const statusEl = document.getElementById('status');
+  const keyEl = document.getElementById('admin-key');
+  const STATUS = {
+    review_first: ['Review first', '#B42318', '#FEE4E2'],
+    check: ['Check', '#B54708', '#FEF0C7'],
+    no_signs: ['No signs', '#475467', '#EEF2F6'],
+    authorised: ['Authorised seller', '#067647', '#DCFAE6'],
+    official: ['Official site', '#1D4ED8', '#DBEAFE'],
+  };
+  function say(text, ok) { statusEl.textContent = text; statusEl.style.color = ok ? 'var(--sage)' : 'var(--rust)'; }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function safeLink(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : '#'; }
+  function badge(st) { const [t, c, bg] = STATUS[st]; return `<span style="display:inline-block; padding:3px 9px; border-radius:999px; font-size:.75rem; font-weight:600; color:${c}; background:${bg}; white-space:nowrap;">${t}</span>`; }
+  function render() {
+    const hide = document.getElementById('mc-hide').checked;
+    const list = hide ? results.filter((r) => r.status === 'review_first' || r.status === 'check') : results;
+    document.getElementById('rows').innerHTML = list.map((r) => `<tr style="border-bottom:1px solid var(--line); vertical-align:top;">
+      <td style="padding:8px;">${badge(r.status)}</td>
+      <td style="padding:8px; max-width:380px; word-break:break-word;"><a href="${esc(safeLink(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.url)}</a><div style="color:var(--text-low); font-size:.75rem;">${esc(r.source)}</div></td>
+      <td style="padding:8px;">${esc(r.site)}${r.seller && r.seller !== r.site ? '<br><span style="color:var(--text-low);">' + esc(r.seller) + '</span>' : ''}</td>
+      <td style="padding:8px; white-space:nowrap;">${esc(r.price || '—')}</td>
+      <td style="padding:8px; max-width:320px;">${r.flags.length ? r.flags.map((f) => '• ' + esc(f)).join('<br>') : '<span style="color:var(--text-low);">—</span>'}</td>
+    </tr>`).join('') || '<tr><td colspan="5" style="padding:16px; color:var(--text-low);">Nothing to show.</td></tr>';
+    const n = (s) => results.filter((r) => r.status === s).length;
+    document.getElementById('counts').innerHTML = ['review_first', 'check', 'no_signs', 'authorised', 'official']
+      .filter((s) => n(s)).map((s) => badge(s).replace('</span>', ': ' + n(s) + '</span>')).join('');
+  }
+  document.getElementById('mc-hide').addEventListener('change', render);
+  document.getElementById('mc-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('mc-btn');
+    const body = {
+      brand: document.getElementById('mc-brand').value.trim(),
+      product: document.getElementById('mc-product').value.trim(),
+      country: document.getElementById('mc-country').value,
+      normalPrice: document.getElementById('mc-price').value,
+      officialSites: document.getElementById('mc-official').value,
+      authorisedSellers: document.getElementById('mc-sellers').value,
+    };
+    if (!keyEl.value.trim()) return say('Enter the admin key.', false);
+    if (!body.brand) return say('Enter a brand name.', false);
+    btn.disabled = true; btn.textContent = 'Searching… (up to a minute)'; say('', true);
+    try {
+      const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/admin/marketplace-check`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': keyEl.value.trim() }, body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Check failed');
+      results = data.results; lastBrand = body.brand;
+      document.getElementById('panel').style.display = 'block';
+      render();
+      say(`${results.length} listing(s) found for "${body.brand}". ${data.failed ? data.failed + ' of ' + data.queries + ' searches failed. ' : ''}${data.checksLeftToday} check(s) left today.`, true);
+    } catch (err) { say(err.message, false); }
+    btn.disabled = false; btn.textContent = 'Run marketplace check';
+  });
+  document.getElementById('mc-csv').addEventListener('click', () => {
+    const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['Status', 'Title', 'Link', 'Site', 'Seller', 'Price', 'Warning signs', 'Found through'].map(q).join(',')]
+      .concat(results.map((r) => [STATUS[r.status][0], r.title, r.url, r.site, r.seller, r.price, r.flags.join('; '), r.source].map(q).join(',')));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = `marketplace-check-${lastBrand.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  });
+</script>
+</body>
+</html>

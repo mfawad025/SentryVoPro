@@ -332,6 +332,43 @@ app.post('/api/brand-check', brandCheckLimiter, async (req, res) => {
   }
 });
 
+// ---------------- Marketplace check (admin only) ----------------
+// Searches Google and Google Shopping for a brand's listings on
+// marketplaces and other shops and marks warning signs (marketplace.js).
+// Nothing is saved or reported. About 12 Serper searches per check, so
+// there is a daily cap (MARKETPLACE_CHECK_DAILY_CAP, default 20).
+let marketplaceChecksToday = 0;
+let marketplaceChecksResetAt = startOfNextDay();
+app.post('/api/admin/marketplace-check', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try {
+    const b = req.body || {};
+    const brand = String(b.brand || '').trim().slice(0, 80);
+    if (brand.replace(/[^a-z0-9]/gi, '').length < 3) return res.status(400).json({ error: 'Enter a brand name (at least 3 letters or numbers).' });
+    if (Date.now() >= marketplaceChecksResetAt) { marketplaceChecksToday = 0; marketplaceChecksResetAt = startOfNextDay(); }
+    const cap = Number(process.env.MARKETPLACE_CHECK_DAILY_CAP || 20);
+    if (marketplaceChecksToday >= cap) return res.status(429).json({ error: `Daily limit of ${cap} marketplace checks reached. Try again tomorrow.` });
+    marketplaceChecksToday++;
+    const { runMarketplaceCheck } = require('./marketplace');
+    const out = await runMarketplaceCheck({
+      brand,
+      product: String(b.product || '').trim().slice(0, 80),
+      officialSites: String(b.officialSites || '').slice(0, 1000),
+      authorisedSellers: String(b.authorisedSellers || '').slice(0, 2000),
+      normalPrice: b.normalPrice,
+      country: String(b.country || 'us'),
+    });
+    if (out.queries && out.failed === out.queries) {
+      marketplaceChecksToday = Math.max(0, marketplaceChecksToday - 1);
+      return res.status(502).json({ error: 'All searches failed. Check that SERPER_API_KEY is set and has credits.' });
+    }
+    res.json({ ...out, checksLeftToday: Math.max(0, cap - marketplaceChecksToday) });
+  } catch (err) {
+    console.error('Marketplace check error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/admin/brand-checks', async (req, res) => {
   if (!checkAdminKey(req, res)) return;
   try { res.json({ checks: await db.listBrandChecks() }); } catch (err) { res.status(500).json({ error: err.message }); }

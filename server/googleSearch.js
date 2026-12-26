@@ -107,4 +107,23 @@ async function post(path, body) {
   return res.json();
 }
 
-module.exports = { searchGoogle, searchGoogleImages, searchGoogleLens };
+// Marketplace check (marketplace.js): a normal web search with a country
+// and a smaller page size, and Google Shopping, which gives each listing's
+// price and seller. gl is a two-letter country code (us, gb, de, ...).
+async function searchGoogleWeb(query, { gl = 'us', num = 20 } = {}) {
+  const data = await post('/search', { q: query, gl, num });
+  return (data.organic || []).map((item) => ({ url: item.link, title: item.title || '', snippet: item.snippet || '' }));
+}
+
+async function searchGoogleShopping(query, { gl = 'us', num = 40 } = {}) {
+  const data = await post('/shopping', { q: query, gl, num });
+  return (data.shopping || []).map((item) => ({
+    url: item.link,
+    title: item.title || '',
+    seller: item.source || '',
+    price: item.price || '',
+    image: item.imageUrl || null,
+  }));
+}
+
+module.exports = { searchGoogle, searchGoogleImages, searchGoogleLens, searchGoogleWeb, searchGoogleShopping };

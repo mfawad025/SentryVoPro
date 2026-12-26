@@ -323,6 +323,25 @@ async function initSchema() {
     ALTER TABLE free_scans ADD COLUMN IF NOT EXISTS prospect_id INTEGER;
     ALTER TABLE prospects ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ;
 
+    -- Free brand check requests from free-brand-check.html: a brand asks
+    -- for a manual check of marketplaces and social media. One open
+    -- request per brand + email; the admin works through them by hand.
+    CREATE TABLE IF NOT EXISTS brand_checks (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      brand TEXT NOT NULL,
+      website TEXT,
+      products TEXT,
+      channels TEXT,
+      trademark TEXT,
+      notes TEXT,
+      visitor_hash TEXT,
+      status TEXT NOT NULL DEFAULT 'new',
+      consent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     -- Small key/value store for scheduler state that must survive restarts
     -- (e.g. the day the admin's daily email was last sent).
     CREATE TABLE IF NOT EXISTS app_state (
@@ -1372,7 +1391,45 @@ async function setCustomerPortalUrl(userId, url) {
   await pool.query(`UPDATE users SET ls_customer_portal_url = $1 WHERE id = $2`, [url, userId]);
 }
 
+
+/** A free brand check request. Returns null if this email already asked about this brand. */
+async function addBrandCheck(c) {
+  const dup = await pool.query(
+    `SELECT id FROM brand_checks WHERE lower(email) = lower($1) AND lower(brand) = lower($2) LIMIT 1`,
+    [c.email, c.brand]
+  );
+  if (dup.rows.length) return null;
+  const { rows } = await pool.query(
+    `INSERT INTO brand_checks (name, email, brand, website, products, channels, trademark, notes, visitor_hash)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+    [c.name, c.email, c.brand, c.website || null, c.products || null, c.channels || null, c.trademark || null, c.notes || null, c.visitorHash || null]
+  );
+  return rows[0];
+}
+
+async function countBrandChecksToday(visitorHash) {
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS n FROM brand_checks WHERE visitor_hash = $1 AND created_at > NOW() - INTERVAL '1 day'`,
+    [visitorHash]
+  );
+  return rows[0].n;
+}
+
+async function listBrandChecks(limit = 200) {
+  const { rows } = await pool.query(`SELECT id, name, email, brand, website, products, channels, trademark, notes, status, consent_at, created_at FROM brand_checks ORDER BY created_at DESC LIMIT $1`, [limit]);
+  return rows;
+}
+
+async function setBrandCheckStatus(id, status) {
+  const { rows } = await pool.query(`UPDATE brand_checks SET status = $2 WHERE id = $1 RETURNING *`, [id, status]);
+  return rows[0] || null;
+}
+
 module.exports = {
+  addBrandCheck,
+  countBrandChecksToday,
+  listBrandChecks,
+  setBrandCheckStatus,
   deleteUserSessions,
   pool,
   ready,

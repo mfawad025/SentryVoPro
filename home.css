@@ -481,3 +481,7 @@ body.cg-admin{ background:#F6F8FB; }
   .cg *, .cg *::before, .cg *::after{ animation:none !important; transition:none !important; }
   .rv.pending{ opacity:1; transform:none; }
 }
+
+/* free brand check link under the homepage scan box */
+.cg-scan-alt{margin:10px 0 0;font-size:.82rem;color:#5F6E84}
+.cg-scan-alt a{color:#1D4ED8;font-weight:600}

@@ -284,6 +284,70 @@ app.post('/api/scan/free/signup', freeScanPerIpLimiter, async (req, res) => {
   }
 });
 
+// ---------------- Free brand check (manual, by request) ----------------
+// A brand asks for a free manual check of marketplaces and social media.
+// The request is saved first, then the admin and the brand are emailed; if
+// email fails the request is still saved and listed on admin-brand-checks.
+const brandCheckLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please try again later or email support@sentryvo.com.' },
+});
+const BRAND_CHECK_CHANNELS = ['Amazon', 'eBay', 'Etsy', 'Walmart', 'Shopify stores', 'Instagram', 'Facebook', 'TikTok', 'YouTube', 'X', 'Google search', 'Telegram'];
+
+app.post('/api/brand-check', brandCheckLimiter, async (req, res) => {
+  try {
+    const b = req.body || {};
+    // Hidden field that people never fill in; bots often do.
+    if (String(b.company_fax || '').trim()) return res.json({ ok: true });
+    const clean = (v, max) => String(v || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
+    const check = {
+      name: clean(b.name, 120),
+      email: clean(b.email, 200).toLowerCase(),
+      brand: clean(b.brand, 120),
+      website: clean(b.website, 300),
+      products: clean(b.products, 1000),
+      trademark: clean(b.trademark, 120),
+      notes: clean(b.notes, 2000),
+      channels: (Array.isArray(b.channels) ? b.channels : []).filter((c) => BRAND_CHECK_CHANNELS.includes(c)).join(', '),
+    };
+    if (check.name.length < 2) return res.status(400).json({ error: 'Enter your name.' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(check.email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+    if (check.brand.length < 2) return res.status(400).json({ error: 'Enter your brand name.' });
+    if (b.consent !== true) return res.status(400).json({ error: 'Tick the box so we can email you the report.' });
+    check.visitorHash = freeScanVisitorHash(req);
+    if ((await db.countBrandChecksToday(check.visitorHash)) >= 3) {
+      return res.status(429).json({ error: 'You have already sent several requests today. We will reply to those first.' });
+    }
+    const saved = await db.addBrandCheck(check);
+    if (!saved) return res.json({ ok: true, duplicate: true });
+    const { sendBrandCheckEmails } = require('./emailReport');
+    sendBrandCheckEmails(saved).catch((e) => console.error('Brand check email failed (request saved):', e.message));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Brand check error:', err.message);
+    res.status(500).json({ error: 'Could not send your request. Please try again shortly or email support@sentryvo.com.' });
+  }
+});
+
+app.get('/api/admin/brand-checks', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  try { res.json({ checks: await db.listBrandChecks() }); } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/admin/brand-checks/:id/status', async (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  const status = String(req.body?.status || '');
+  if (!['new', 'in_progress', 'sent', 'closed'].includes(status)) return res.status(400).json({ error: 'Unknown status' });
+  try {
+    const row = await db.setBrandCheckStatus(Number(req.params.id), status);
+    if (!row) return res.status(404).json({ error: 'Not found' });
+    res.json({ check: row });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 // ---------------- Rate limits for account endpoints ----------------
 // Stops password guessing on /api/login and stops bots from mass-creating
 // accounts or spamming password-reset emails.

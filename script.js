@@ -257,7 +257,8 @@ function initFreeScan() {
       if (!data.results || !data.results.length) {
         resultsBox.innerHTML = `
           <p style="color:var(--teal); font-size:.9rem; margin:0 0 4px;">No unauthorised copies found in a quick scan of "${escapeHtml(alias)}".</p>
-          <p style="color:var(--text-low); font-size:.78rem; margin:0;">This quick scan checks a few searches once. A plan scans every day, adds reverse image search, and sends takedown notices for you.</p>
+          <p style="color:var(--text-low); font-size:.78rem; margin:0;">This instant scan searches Google and file-sharing sites once. It does not check Amazon, eBay, Etsy or social media.</p>
+          <p style="font-size:.82rem; margin:8px 0 0;">Selling a brand or physical products? <a href="free-brand-check.html" style="color:var(--rust); font-weight:600;">Get a free brand check</a>: we look at marketplaces and social media by hand and email you a report.</p>
           ${signupFormHtml()}`;
         wireSignup();
         return;

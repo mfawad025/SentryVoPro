@@ -201,6 +201,15 @@ function siteWideCapReached() {
   return siteWideScanCount >= cap;
 }
 
+// Brand scans use about 5 searches each instead of the creator scan's
+// handful, so they have their own daily cap (FREE_BRAND_SCAN_DAILY_CAP).
+let brandScanCount = 0;
+let brandScanResetAt = startOfNextDay();
+function brandScanCapReached() {
+  if (Date.now() >= brandScanResetAt) { brandScanCount = 0; brandScanResetAt = startOfNextDay(); }
+  return brandScanCount >= Number(process.env.FREE_BRAND_SCAN_DAILY_CAP || 15);
+}
+
 app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
   let claimedHash = null;
   try {
@@ -219,6 +228,16 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
       return res.status(429).json({ error: 'Free scans are fully booked for today — try again tomorrow, or sign up for continuous protection.' });
     }
 
+    const brandMode = req.body?.mode === 'brand';
+    if (brandMode) {
+      if (alias.replace(/[^a-z0-9]/gi, '').length < 3) {
+        return res.status(400).json({ error: 'Enter your brand name (at least 3 letters or numbers).' });
+      }
+      if (brandScanCapReached()) {
+        return res.status(429).json({ error: 'Free brand scans are fully booked for today. Try again tomorrow, or ask for a free brand check.' });
+      }
+    }
+
     const visitorHash = freeScanVisitorHash(req);
     if (!(await db.claimFreeScan(visitorHash, alias))) {
       return res.status(429).json({ error: FREE_SCAN_USED_MESSAGE, alreadyUsed: true });
@@ -226,6 +245,30 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
     claimedHash = visitorHash;
 
     siteWideScanCount++;
+    if (brandMode) {
+      // Brands: a short marketplace search (marketplace.js). The results are
+      // listings that use the brand name, shown without any "fake" label:
+      // many will be genuine resellers, and only a person can judge that.
+      brandScanCount++;
+      const website = String(req.body?.website || '').trim().slice(0, 200);
+      const { runMarketplaceCheck } = require('./marketplace');
+      const scan = await runMarketplaceCheck({ brand: alias, quick: true, officialSites: website });
+      if (scan.queries && scan.failed === scan.queries) throw new Error('All free brand scan searches failed');
+      const listings = scan.results
+        .filter((r) => r.status !== 'official' && !(website && r.url.toLowerCase().includes(website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase())))
+        .map((r) => ({ url: r.url, title: r.title, site: r.site, price: r.price || '' }));
+      claimedHash = null;
+      await db.saveFreeScanResults(visitorHash, listings.slice(0, 50))
+        .catch((e) => console.error('Could not save free scan results:', e.message));
+      res.cookie(FREE_SCAN_COOKIE_NAME, '1', { httpOnly: true, secure: true, sameSite: 'none', maxAge: 365 * 24 * 60 * 60 * 1000 });
+      return res.json({
+        alias,
+        mode: 'brand',
+        totalFound: listings.length,
+        sites: [...new Set(listings.map((r) => r.site))].slice(0, 8),
+        results: listings.slice(0, 3),
+      });
+    }
     // Same searches and filtering as the admin's prospect scan (scanner.js
     // scanProspect), so the count a creator sees here matches what an
     // outreach email told them: only pages whose address or title names
@@ -255,6 +298,7 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
     console.error('Free scan error:', err.message);
     if (claimedHash) {
       siteWideScanCount = Math.max(0, siteWideScanCount - 1);
+      if (req.body?.mode === 'brand') brandScanCount = Math.max(0, brandScanCount - 1);
       await db.releaseFreeScan(claimedHash).catch((e) => console.error('Could not release free scan:', e.message));
     }
     res.status(502).json({ error: 'Scan is temporarily unavailable — please try again shortly.' });

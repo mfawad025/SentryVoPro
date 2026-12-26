@@ -32,7 +32,7 @@
 <meta name="twitter:image:alt" content="SentryVo: protect your products and brand from copies, fakes and counterfeits">
 <!-- /social sharing -->
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="home.css?v=10">
+<link rel="stylesheet" href="home.css?v=13">
 </head>
 <body class="cg cg-form-page">
 
@@ -171,6 +171,8 @@
 <script>
 (function () {
   const form = document.getElementById('brand-check-form');
+  const preBrand = new URLSearchParams(location.search).get('brand');
+  if (preBrand) document.getElementById('bc-brand').value = preBrand.slice(0, 120);
   const status = document.getElementById('bc-status');
   const btn = document.getElementById('bc-submit');
   const val = (id) => document.getElementById(id).value.trim();

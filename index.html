@@ -32,7 +32,7 @@
 <meta name="twitter:image:alt" content="SentryVo: protect your products and brand from copies, fakes and counterfeits">
 <!-- /social sharing -->
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="home.css?v=10">
+<link rel="stylesheet" href="home.css?v=13">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -348,12 +348,17 @@
 
         <div class="cg-scan free-scan-box cg-in t4">
           <div class="cg-scan-top"><label for="free-scan-input">Run a free scan</label><span>1 per visitor · no account needed</span></div>
+          <div class="cg-scan-mode" role="radiogroup" aria-label="What do you sell?">
+            <label><input type="radio" name="scan-mode" value="digital" checked><span>Digital products</span></label>
+            <label><input type="radio" name="scan-mode" value="brand"><span>A brand or physical products</span></label>
+          </div>
           <div class="cg-scan-row">
-            <input type="text" id="free-scan-input" placeholder="Product title, brand or creator name" autocomplete="off">
+            <input type="text" id="free-scan-input" placeholder="Course, ebook or product title" autocomplete="off" aria-describedby="free-scan-note">
             <button id="free-scan-btn" class="btn btn-primary cg-shine" type="button">Scan free</button>
           </div>
-          <p id="free-scan-note">See what's out there in a few seconds. No card needed.</p>
-          <p class="cg-scan-alt">Selling physical products? <a href="free-brand-check.html">Get a free brand check</a> of Amazon, eBay, Etsy and social media.</p>
+          <input type="text" id="free-scan-site" class="cg-scan-site hidden" placeholder="Your website, so we skip it (optional)" autocomplete="url" aria-label="Your website (optional)">
+          <p id="free-scan-note">Searches Google, Telegram and file-sharing sites for free copies. No card needed.</p>
+          <p class="cg-scan-alt">Want a person to check? <a href="free-brand-check.html">Get a free brand check</a> of marketplaces and social media.</p>
           <div id="free-scan-results" class="hidden"></div>
         </div>
 

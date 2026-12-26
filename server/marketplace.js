@@ -84,6 +84,21 @@ function mentionsBrand(brand, ...fields) {
   return fields.some((f) => String(f || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(token));
 }
 
+// The website's free scan for brands: a short version (4 web searches and
+// 1 Shopping search) of the admin check, so it answers in a few seconds.
+function buildQuickQueries(brand) {
+  const b = `"${brand}"`;
+  return {
+    web: [
+      `${b} site:amazon.com`,
+      `${b} (site:ebay.com OR site:walmart.com OR site:etsy.com OR site:target.com)`,
+      `${b} (site:aliexpress.com OR site:aliexpress.us OR site:temu.com OR site:dhgate.com OR site:alibaba.com)`,
+      `${b} shop -site:amazon.com -site:ebay.com -site:walmart.com`,
+    ],
+    shopping: [b],
+  };
+}
+
 function buildQueries(brand, product) {
   const p = product ? ` "${product}"` : '';
   const b = `"${brand}"${p}`;
@@ -171,7 +186,7 @@ async function runMarketplaceCheck(input) {
   const authorised = cleanList(input.authorisedSellers).map((s) => s.toLowerCase());
   const normalPrice = Number(input.normalPrice) > 0 ? Number(input.normalPrice) : null;
   const photoLinks = cleanList(input.photoLinks, MAX_PHOTO_LINKS);
-  const { web, shopping } = buildQueries(brand, product);
+  const { web, shopping } = input.quick ? buildQuickQueries(brand) : buildQueries(brand, product);
   let failed = 0;
   const guard = (promise, q) => promise.catch((err) => { failed++; console.warn(`Marketplace check query failed ("${q}"):`, err.message); return []; });
   // The brand's own photo pages count as official for the photo search.
@@ -278,4 +293,4 @@ async function runMarketplaceCheck(input) {
   };
 }
 
-module.exports = { runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };
+module.exports = { buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };

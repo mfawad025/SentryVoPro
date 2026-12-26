@@ -485,3 +485,15 @@ body.cg-admin{ background:#F6F8FB; }
 /* free brand check link under the homepage scan box */
 .cg-scan-alt{margin:10px 0 0;font-size:.82rem;color:#5F6E84}
 .cg-scan-alt a{color:#1D4ED8;font-weight:600}
+
+/* free scan: digital / brand choice */
+.cg-scan-mode,.free-scan-box > .cg-scan-mode{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;margin:0 0 10px;padding:4px;border-radius:12px;background:#EEF2F8;border:1px solid #DCE3EE}
+.cg-scan-mode label{flex:1 1 0;min-width:0;width:auto;display:block;margin:0;cursor:pointer;text-transform:none;letter-spacing:0;font-family:inherit}
+.cg-scan-mode input{position:absolute;opacity:0;pointer-events:none}
+.cg-scan-mode span{display:block;text-align:center;padding:8px 10px;border-radius:9px;font-size:.84rem;font-weight:600;color:#4A5A72;transition:background .2s,color .2s,box-shadow .2s}
+.cg-scan-mode input:checked+span{background:#fff;color:#0A1630;box-shadow:0 1px 3px rgba(10,22,48,.15)}
+.cg-scan-mode input:focus-visible+span{outline:2px solid #1D4ED8;outline-offset:2px}
+.cg-scan-site{display:block;width:100%;box-sizing:border-box;margin-top:8px;font:inherit;font-size:.92rem;padding:10px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff}
+.cg-scan-site:focus{outline:2px solid var(--rust);border-color:var(--rust)}
+.cg-scan-site.hidden{display:none}
+@media (max-width:420px){.cg-scan-mode span{font-size:.78rem;padding:8px 6px}}

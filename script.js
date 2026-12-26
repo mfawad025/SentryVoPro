@@ -202,6 +202,20 @@ function initFreeScan() {
   const note = document.getElementById('free-scan-note');
   const resultsBox = document.getElementById('free-scan-results');
   if (!btn || !input || !resultsBox) return;
+  const siteInput = document.getElementById('free-scan-site');
+  const modeInputs = document.querySelectorAll('input[name="scan-mode"]');
+  const mode = () => (document.querySelector('input[name="scan-mode"]:checked') || {}).value || 'digital';
+  const NOTES = {
+    digital: 'Searches Google, Telegram and file-sharing sites for free copies. No card needed.',
+    brand: 'Searches Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Google Shopping and other shops for listings using your brand name.',
+  };
+  function syncMode() {
+    const brand = mode() === 'brand';
+    input.placeholder = brand ? 'Your brand name' : 'Course, ebook or product title';
+    if (siteInput) siteInput.classList.toggle('hidden', !brand);
+    if (note && !input.disabled) note.textContent = NOTES[mode()];
+  }
+  modeInputs.forEach((r) => r.addEventListener('change', syncMode));
 
   // The server is what actually enforces one scan per visitor; this flag
   // just shows returning visitors the right state without a wasted request.
@@ -211,11 +225,19 @@ function initFreeScan() {
     input.disabled = true;
     btn.disabled = true;
     btn.textContent = 'Scan Used';
-    if (note) note.innerHTML = 'You have used your free scan. <a href="register.html" style="color:var(--rust);">Get full protection</a> for daily scans and takedowns.';
+    const site = document.getElementById('free-scan-site');
+    if (site) site.disabled = true;
+    document.querySelectorAll('input[name="scan-mode"]').forEach((r) => { r.disabled = true; });
+    if (note) note.innerHTML = 'You have used your free scan. <a href="register.html" style="color:var(--rust);">Get full protection</a>, or ask for a <a href="free-brand-check.html" style="color:var(--rust);">free brand check</a> by a person.';
   };
   // Arrived from an outreach email: fill in their name.
   const prefill = new URLSearchParams(window.location.search).get('scan');
   if (prefill && !input.value) input.value = prefill.slice(0, 60);
+  if (new URLSearchParams(window.location.search).get('mode') === 'brand') {
+    const r = document.querySelector('input[name="scan-mode"][value="brand"]');
+    if (r) r.checked = true;
+  }
+  syncMode();
   let alreadyUsed = false;
   try { alreadyUsed = localStorage.getItem(USED_KEY) === '1'; } catch (e) { /* storage blocked */ }
   if (alreadyUsed) markUsed();
@@ -223,9 +245,10 @@ function initFreeScan() {
   async function runScan() {
     if (btn.disabled) return;
     const alias = input.value.trim();
+    const brandMode = mode() === 'brand';
     if (alias.length < 2) {
       resultsBox.classList.remove('hidden');
-      resultsBox.innerHTML = `<p style="color:var(--rust); font-size:.85rem; margin:0;">Enter a product title or creator name to scan.</p>`;
+      resultsBox.innerHTML = `<p style="color:var(--rust); font-size:.85rem; margin:0;">${brandMode ? 'Enter your brand name to scan.' : 'Enter a product title or creator name to scan.'}</p>`;
       return;
     }
 
@@ -234,14 +257,14 @@ function initFreeScan() {
     let used = false;
     btn.textContent = 'Scanning…';
     resultsBox.classList.remove('hidden');
-    resultsBox.innerHTML = `<p style="color:var(--text-low); font-size:.85rem; margin:0;">Searching the web for "${escapeHtml(alias)}"…</p>`;
+    resultsBox.innerHTML = `<p style="color:var(--text-low); font-size:.85rem; margin:0;">${brandMode ? 'Searching marketplaces and shops' : 'Searching the web'} for "${escapeHtml(alias)}"…</p>`;
 
     try {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/scan/free`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         credentials: 'include', // carries the cookie that marks the free scan as used
-        body: JSON.stringify({ alias }),
+        body: JSON.stringify(brandMode ? { alias, mode: 'brand', website: siteInput ? siteInput.value.trim() : '' } : { alias }),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -253,6 +276,11 @@ function initFreeScan() {
         return;
       }
       used = true;
+
+      if (data.mode === 'brand') {
+        showBrandResults(data, alias);
+        return;
+      }
 
       if (!data.results || !data.results.length) {
         resultsBox.innerHTML = `
@@ -298,6 +326,32 @@ function initFreeScan() {
         btn.textContent = originalLabel;
       }
     }
+  }
+
+  // Brand scan: listings that use the brand name. Never called "fake" here:
+  // many are genuine resellers, and only a person can tell.
+  function showBrandResults(data, alias) {
+    const checkLink = `free-brand-check.html?brand=${encodeURIComponent(alias)}`;
+    const checkCta = `<a href="${escapeAttr(checkLink)}" class="btn btn-primary" style="margin-top:14px; display:inline-flex;">Get a free brand check</a>`;
+    if (!data.results || !data.results.length) {
+      resultsBox.innerHTML = `
+        <p style="color:var(--text-hi); font-size:.9rem; margin:0 0 4px; font-weight:600;">No marketplace listings using "${escapeHtml(alias)}" showed up in this quick search.</p>
+        <p style="color:var(--text-low); font-size:.78rem; margin:0;">This search only sees what Google lists. Many TikTok Shop, Temu, Shopee and social media listings, and copies that don't use your brand name, don't show up here.</p>
+        <p style="font-size:.82rem; margin:8px 0 0;">If you know copies exist, a person can look for them: free, by email within 1 to 2 business days.</p>
+        ${checkCta}`;
+      return;
+    }
+    const rows = data.results.map((r) => `
+      <div style="padding:10px 0; border-top:1px solid var(--line-soft);">
+        <a href="${escapeAttr(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text-hi); font-size:.85rem; word-break:break-word;">${escapeHtml(r.title || r.url)}</a>
+        <div style="color:var(--text-low); font-size:.74rem; margin-top:2px;">${escapeHtml(r.site)}${r.price ? ' · ' + escapeHtml(r.price) : ''}</div>
+      </div>`).join('');
+    const more = data.totalFound > data.results.length ? ` + ${data.totalFound - data.results.length} more` : '';
+    resultsBox.innerHTML = `
+      <p style="color:var(--text-hi); font-size:.88rem; margin:0 0 4px; font-weight:600;">${data.totalFound} listing(s) found using "${escapeHtml(alias)}" on ${escapeHtml((data.sites || []).join(', '))}:</p>
+      ${rows}
+      <p style="color:var(--text-low); font-size:.78rem; margin-top:10px;">Showing 3${more}. This doesn't mean they're fake: many may be genuine resellers. A free brand check tells you which look unauthorised or copied, and how to remove them.</p>
+      ${checkCta}`;
   }
 
   // Optional: the visitor leaves their email to get the full list and

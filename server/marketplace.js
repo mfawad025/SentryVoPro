@@ -19,6 +19,7 @@
  */
 const gs = require('./googleSearch');
 const fingerprint = require('./fingerprint');
+const { profileHandle } = require('./constants');
 
 // Host suffix -> marketplace name. Matching is on the end of the host, so
 // "ebay.co.uk" and "www.amazon.de" both count.
@@ -30,6 +31,33 @@ const MARKETPLACES = [
   ['poshmark.com', 'Poshmark'], ['mercari.com', 'Mercari'], ['depop.com', 'Depop'], ['vinted.', 'Vinted'],
   ['carousell.', 'Carousell'], ['rakuten.', 'Rakuten'], ['noon.com', 'Noon'], ['daraz.', 'Daraz'], ['joom.com', 'Joom'],
 ];
+// Social platforms: only profile pages whose account name contains the
+// brand are kept (possible impersonation accounts). Posts and videos are
+// usually reviews or fans, so they are dropped.
+const SOCIAL = [['instagram.com', 'Instagram'], ['threads.net', 'Threads'], ['facebook.com', 'Facebook'], ['tiktok.com', 'TikTok'],
+  ['x.com', 'X'], ['twitter.com', 'X'], ['youtube.com', 'YouTube'], ['pinterest.com', 'Pinterest']];
+const SELLING_WORDS = /(official|shop|store|sale|outlet|deal|discount|cheap|wholesale|mall|global|usa|uk|offic)/i;
+
+function socialOf(host) {
+  const hit = SOCIAL.find(([d]) => hostMatches(host, d));
+  return hit ? hit[1] : null;
+}
+
+// TikTok Shop and Facebook Marketplace product pages are listings, not accounts.
+function isSocialListing(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    return hostMatches(host, 'shop.tiktok.com') || /\/view\/product\//.test(u.pathname) || /\/marketplace\/item\//.test(u.pathname);
+  } catch { return false; }
+}
+
+function normHandle(v) {
+  let h = String(v || '').trim();
+  if (/^https?:\/\//i.test(h)) h = profileHandle(h) || '';
+  return h.replace(/^@/, '').toLowerCase().replace(/[^a-z0-9._]/g, '');
+}
+
 // Marketplaces where counterfeits are reported most often; a listing there
 // gets a small extra weight, never a flag on its own.
 const HIGH_RISK_MARKETS = ['AliExpress', 'Alibaba', 'Temu', 'DHgate', 'Wish', 'Joom'];
@@ -84,7 +112,7 @@ function mentionsBrand(brand, ...fields) {
   return fields.some((f) => String(f || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(token));
 }
 
-// The website's free scan for brands: a short version (4 web searches and
+// The website's free scan for brands: a short version (5 web searches and
 // 1 Shopping search) of the admin check, so it answers in a few seconds.
 function buildQuickQueries(brand) {
   const b = `"${brand}"`;
@@ -94,6 +122,7 @@ function buildQuickQueries(brand) {
       `${b} (site:ebay.com OR site:walmart.com OR site:etsy.com OR site:target.com)`,
       `${b} (site:aliexpress.com OR site:aliexpress.us OR site:temu.com OR site:dhgate.com OR site:alibaba.com)`,
       `${b} shop -site:amazon.com -site:ebay.com -site:walmart.com`,
+      `${b} (site:instagram.com OR site:facebook.com OR site:tiktok.com OR site:x.com)`,
     ],
     shopping: [b],
   };
@@ -113,6 +142,8 @@ function buildQueries(brand, product) {
       `${b} (replica OR dupe OR "1:1" OR wholesale OR clearance)`,
       `${b} (outlet OR sale OR "official store" OR discount) -site:amazon.com -site:ebay.com`,
       `"${brand}" shop -site:amazon.com -site:ebay.com -site:walmart.com`,
+      `"${brand}" (site:instagram.com OR site:facebook.com OR site:threads.net)`,
+      `"${brand}" (site:tiktok.com OR site:x.com OR site:youtube.com OR site:pinterest.com)`,
     ],
     shopping: [b, `"${brand}"`],
   };
@@ -186,6 +217,7 @@ async function runMarketplaceCheck(input) {
   const authorised = cleanList(input.authorisedSellers).map((s) => s.toLowerCase());
   const normalPrice = Number(input.normalPrice) > 0 ? Number(input.normalPrice) : null;
   const photoLinks = cleanList(input.photoLinks, MAX_PHOTO_LINKS);
+  const officialAccounts = cleanList(input.officialAccounts, 20).map(normHandle).filter(Boolean);
   const { web, shopping } = input.quick ? buildQuickQueries(brand) : buildQueries(brand, product);
   let failed = 0;
   const guard = (promise, q) => promise.catch((err) => { failed++; console.warn(`Marketplace check query failed ("${q}"):`, err.message); return []; });
@@ -204,14 +236,19 @@ async function runMarketplaceCheck(input) {
     // Google Shopping often links to a google.com product page; keep those
     // and name them by the seller instead.
     const viaGoogle = source === 'Google Shopping' && hostMatches(host, 'google.com');
-    if (!host || (!viaGoogle && IGNORE_HOSTS.some((d) => hostMatches(host, d)))) return;
+    const social = isSocialListing(r.url) ? null : socialOf(host);
+    let handle = null;
+    if (social) {
+      handle = profileHandle(r.url);
+      if (!handle || !normHandle(handle).replace(/[._]/g, '').includes(brandToken(brand))) return;
+    } else if (!host || (!viaGoogle && IGNORE_HOSTS.some((d) => hostMatches(host, d)))) return;
     // Google Shopping links can be Google redirect pages; keep them, but the
     // brand must still appear in the title.
     if (!mentionsBrand(brand, r.title, r.snippet, r.url)) return;
     const key = r.url.split('#')[0];
     const prev = found.get(key);
     if (prev) { if (!prev.price && r.price) prev.price = r.price; if (!prev.seller && r.seller) prev.seller = r.seller; return; }
-    found.set(key, { url: r.url, title: r.title || '', snippet: r.snippet || '', seller: r.seller || '', price: r.price || '', host, source, viaGoogle });
+    found.set(key, { url: r.url, title: r.title || '', snippet: r.snippet || '', seller: r.seller || '', price: r.price || '', host, source, viaGoogle, social, handle });
   };
   webAnswers.flat().forEach((r) => add(r, 'Google search'));
   shopAnswers.flat().forEach((r) => add(r, 'Google Shopping'));
@@ -223,6 +260,8 @@ async function runMarketplaceCheck(input) {
     const host = hostOf(m.url);
     const prev = found.get(key);
     if (prev) { prev.photo = m.verified ? 'verified' : (prev.photo || 'similar'); prev.photoDistance = m.distance; continue; }
+    // Social posts that only look similar are usually people sharing the product.
+    if (!m.verified && socialOf(host) && !isSocialListing(m.url)) continue;
     if (!m.verified && !marketplaceOf(host) && !mentionsBrand(brand, m.title, m.url)) continue;
     if (found.size >= MAX_RESULTS) break;
     found.set(key, { url: m.url, title: m.title, snippet: '', seller: '', price: '', host, source: 'Photo search', viaGoogle: false, photo: m.verified ? 'verified' : 'similar', photoDistance: m.distance });
@@ -232,14 +271,21 @@ async function runMarketplaceCheck(input) {
   const results = [...found.values()].map((r) => {
     const flags = [];
     let score = 0;
-    const isOfficial = official.some((d) => hostMatches(r.host, d));
+    const isOfficial = official.some((d) => hostMatches(r.host, d)) || (r.social && officialAccounts.includes(normHandle(r.handle)));
     const market = marketplaceOf(r.host) || (r.viaGoogle ? marketplaceOf(String(r.seller || '').toLowerCase().replace(/[^a-z0-9.]/g, '')) : null);
     const sellerName = (r.seller || '').toLowerCase();
     const isAuthorised = !!sellerName && authorised.some((a) => sellerName.includes(a));
     const priceText = r.price || (r.snippet.match(/(?:US\$|\$|£|€)\s?\d[\d,]*(?:\.\d{1,2})?/) || [''])[0];
     const price = parsePrice(priceText);
 
-    if (!isOfficial && !isAuthorised) {
+    if (r.social && !isOfficial) {
+      flags.push(`${r.social} account @${r.handle} uses the brand name and is not listed as official`);
+      score += 2;
+      if (SELLING_WORDS.test(normHandle(r.handle).replace(brandToken(brand), ''))) {
+        flags.push(`Account name adds "${(normHandle(r.handle).replace(brandToken(brand), '').match(SELLING_WORDS) || [''])[0]}"`);
+        score += 1;
+      }
+    } else if (!isOfficial && !isAuthorised) {
       if (normalPrice && price && price < normalPrice * 0.6) {
         flags.push(`Price ${priceText} is under 60% of the normal ${normalPrice} (check pack size)`);
         score += 3;
@@ -273,7 +319,9 @@ async function runMarketplaceCheck(input) {
     return {
       url: r.url,
       title: r.title,
-      site: market || (r.viaGoogle ? (r.seller || 'Google Shopping') : r.host),
+      site: r.social || market || (r.viaGoogle ? (r.seller || 'Google Shopping') : r.host),
+      kind: r.social ? 'social' : 'listing',
+      handle: r.handle || '',
       seller: r.seller,
       price: priceText || '',
       source: r.source,

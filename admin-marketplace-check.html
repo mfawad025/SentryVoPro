@@ -24,7 +24,7 @@
       <span class="eyebrow">Admin Only — Not Linked From Site Navigation</span>
       <h2 style="margin:8px 0 6px;">Marketplace check</h2>
       <p style="font-size:.88rem; color:var(--text-low); margin-bottom:20px;">
-        Finds a brand's listings on Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Shopee, TikTok and other shops through Google and Google Shopping, and marks warning signs.
+        Finds a brand's listings on Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Shopee, TikTok and other shops, plus Instagram, Facebook, TikTok, X, YouTube and Pinterest accounts whose name uses the brand, through Google and Google Shopping, and marks warning signs.
         Use it to find real examples before contacting a brand. A warning is only a reason to look: a cheap listing can be a genuine reseller, so open each link and judge it yourself before calling anything fake.
         Nothing is saved or reported. Each check uses about 12 Serper searches, plus one per product photo.
       </p>
@@ -38,6 +38,7 @@
           <div class="field" style="margin:0;"><label for="mc-price">Normal price (optional)</label><input type="number" id="mc-price" min="0" step="0.01" placeholder="e.g. 20 (same currency)"></div>
           <div class="field" style="margin:0;"><label for="mc-official">Official websites (optional)</label><input type="text" id="mc-official" placeholder="e.g. biodance.com, biodance.co.kr"></div>
         </div>
+        <div class="field" style="margin:14px 0 0;"><label for="mc-accounts">Official social media accounts (optional, names or links)</label><input type="text" id="mc-accounts" placeholder="e.g. @biodance_official, https://www.tiktok.com/@biodance.global"></div>
         <div class="field" style="margin:14px 0 0;"><label for="mc-photos">Brand's product photos or product pages (optional, up to 3 links, one per line)</label><textarea id="mc-photos" rows="2" placeholder="e.g. https://biodance.com/products/bio-collagen-real-deep-mask"></textarea>
           <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Searches Google Lens for each photo and checks every match against the original, to find listings using the brand's own photos, even ones that don't name the brand. Authorised resellers often use these photos too.</p></div>
         <div class="field" style="margin:14px 0 0;"><label for="mc-sellers">Authorised sellers (optional, one per line or comma-separated)</label><textarea id="mc-sellers" rows="2" placeholder="e.g. Biodance Official Store, Olive Young, YesStyle"></textarea></div>
@@ -45,6 +46,7 @@
       </form>
       <p class="confirm-note" id="status" style="min-height:1.2em; font-size:.85rem; margin:14px 0;"></p>
       <div id="panel" style="display:none;">
+        <div id="ads-box" style="padding:12px 14px; border:1px solid var(--line); border-radius:10px; margin-bottom:14px; font-size:.86rem;"></div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
           <div id="counts" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
           <label style="margin-left:auto; display:flex; gap:6px; align-items:center; font-size:.85rem; text-transform:none; letter-spacing:0; font-family:inherit;"><input type="checkbox" id="mc-hide"> Hide listings with no warning signs</label>
@@ -105,6 +107,7 @@
       officialSites: document.getElementById('mc-official').value,
       authorisedSellers: document.getElementById('mc-sellers').value,
       photoLinks: document.getElementById('mc-photos').value,
+      officialAccounts: document.getElementById('mc-accounts').value,
     };
     if (!keyEl.value.trim()) return say('Enter the admin key.', false);
     if (!body.brand) return say('Enter a brand name.', false);
@@ -116,6 +119,10 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Check failed');
       results = data.results; lastBrand = body.brand;
+      const q = encodeURIComponent(body.brand);
+      document.getElementById('ads-box').innerHTML = `<b>Check ads by hand</b> (ads aren't in Google, so this check can't see them):
+        <a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=${q}&search_type=keyword_unordered" target="_blank" rel="noopener noreferrer" style="color:#1D4ED8; font-weight:600;">Meta Ad Library (Facebook and Instagram ads) for "${esc(body.brand)}"</a>.
+        Look for advertisers that aren't the brand, very low prices, or links to unknown shops.`;
       document.getElementById('panel').style.display = 'block';
       render();
       say(`${results.length} listing(s) found for "${body.brand}". ${data.photos ? data.photoMatches + ' page(s) use the same photo as the ' + data.photos + ' product photo(s) checked. ' : (body.photoLinks.trim() ? 'No product photos could be read from those links. ' : '')}${data.failed ? data.failed + ' of ' + data.queries + ' searches failed. ' : ''}${data.checksLeftToday} check(s) left today.`, true);

@@ -207,7 +207,7 @@ function initFreeScan() {
   const mode = () => (document.querySelector('input[name="scan-mode"]:checked') || {}).value || 'digital';
   const NOTES = {
     digital: 'Searches Google, Telegram and file-sharing sites for free copies. No card needed.',
-    brand: 'Searches Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Google Shopping and other shops for listings using your brand name.',
+    brand: 'Searches Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Google Shopping and other shops for listings using your brand name, plus Instagram, Facebook, TikTok and X accounts using it.',
   };
   function syncMode() {
     const brand = mode() === 'brand';
@@ -332,12 +332,20 @@ function initFreeScan() {
   // many are genuine resellers, and only a person can tell.
   function showBrandResults(data, alias) {
     const checkLink = `free-brand-check.html?brand=${encodeURIComponent(alias)}`;
+    const social = data.social || [];
+    const socialHtml = social.length ? `
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft);">
+        <p style="color:var(--text-hi); font-size:.86rem; margin:0 0 6px; font-weight:600;">${data.socialFound} social media account(s) using "${escapeHtml(alias)}" in their name:</p>
+        ${social.map((r) => `<div style="font-size:.84rem; padding:3px 0;"><a href="${escapeAttr(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--text-hi);">@${escapeHtml(r.handle)}</a> <span style="color:var(--text-low);">· ${escapeHtml(r.site)}</span></div>`).join('')}
+        <p style="color:var(--text-low); font-size:.76rem; margin:6px 0 0;">If any of these aren't yours, they may be pretending to be your brand.</p>
+      </div>` : '';
     const checkCta = `<a href="${escapeAttr(checkLink)}" class="btn btn-primary" style="margin-top:14px; display:inline-flex;">Get a free brand check</a>`;
     if (!data.results || !data.results.length) {
       resultsBox.innerHTML = `
         <p style="color:var(--text-hi); font-size:.9rem; margin:0 0 4px; font-weight:600;">No marketplace listings using "${escapeHtml(alias)}" showed up in this quick search.</p>
         <p style="color:var(--text-low); font-size:.78rem; margin:0;">This search only sees what Google lists. Many TikTok Shop, Temu, Shopee and social media listings, and copies that don't use your brand name, don't show up here.</p>
         <p style="font-size:.82rem; margin:8px 0 0;">If you know copies exist, a person can look for them: free, by email within 1 to 2 business days.</p>
+        ${socialHtml}
         ${checkCta}`;
       return;
     }
@@ -351,6 +359,7 @@ function initFreeScan() {
       <p style="color:var(--text-hi); font-size:.88rem; margin:0 0 4px; font-weight:600;">${data.totalFound} listing(s) found using "${escapeHtml(alias)}" on ${escapeHtml((data.sites || []).join(', '))}:</p>
       ${rows}
       <p style="color:var(--text-low); font-size:.78rem; margin-top:10px;">Showing 3${more}. This doesn't mean they're fake: many may be genuine resellers. A free brand check tells you which look unauthorised or copied, and how to remove them.</p>
+      ${socialHtml}
       ${checkCta}`;
   }
 

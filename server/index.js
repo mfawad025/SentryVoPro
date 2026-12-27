@@ -207,7 +207,7 @@ function siteWideCapReached() {
   return siteWideScanCount >= cap;
 }
 
-// Brand scans use about 5 searches each instead of the creator scan's
+// Brand scans use about 6 searches each instead of the creator scan's
 // handful, so they have their own daily cap (FREE_BRAND_SCAN_DAILY_CAP).
 let brandScanCount = 0;
 let brandScanResetAt = startOfNextDay();
@@ -260,11 +260,16 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
       const { runMarketplaceCheck } = require('./marketplace');
       const scan = await runMarketplaceCheck({ brand: alias, quick: true, officialSites: website });
       if (scan.queries && scan.failed === scan.queries) throw new Error('All free brand scan searches failed');
-      const listings = scan.results
-        .filter((r) => r.status !== 'official' && !(website && r.url.toLowerCase().includes(website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase())))
+      const visible = scan.results
+        .filter((r) => r.status !== 'official' && !(website && r.url.toLowerCase().includes(website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase())));
+      const listings = visible.filter((r) => r.kind !== 'social')
         .map((r) => ({ url: r.url, title: r.title, site: r.site, price: r.price || '' }));
+      // Social accounts whose name uses the brand. Shown as a list of names
+      // only: the visitor knows which are theirs.
+      const social = visible.filter((r) => r.kind === 'social')
+        .map((r) => ({ url: r.url, handle: r.handle, site: r.site }));
       claimedHash = null;
-      await db.saveFreeScanResults(visitorHash, listings.slice(0, 50))
+      await db.saveFreeScanResults(visitorHash, [...listings, ...social.map((r) => ({ url: r.url, title: `${r.site} account @${r.handle}` }))].slice(0, 50))
         .catch((e) => console.error('Could not save free scan results:', e.message));
       res.cookie(FREE_SCAN_COOKIE_NAME, '1', { httpOnly: true, secure: true, sameSite: 'none', maxAge: 365 * 24 * 60 * 60 * 1000 });
       return res.json({
@@ -273,6 +278,8 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
         totalFound: listings.length,
         sites: [...new Set(listings.map((r) => r.site))].slice(0, 8),
         results: listings.slice(0, 3),
+        socialFound: social.length,
+        social: social.slice(0, 5),
       });
     }
     // Same searches and filtering as the admin's prospect scan (scanner.js
@@ -406,6 +413,7 @@ app.post('/api/admin/marketplace-check', async (req, res) => {
       officialSites: String(b.officialSites || '').slice(0, 1000),
       authorisedSellers: String(b.authorisedSellers || '').slice(0, 2000),
       photoLinks: String(b.photoLinks || '').slice(0, 2000),
+      officialAccounts: String(b.officialAccounts || '').slice(0, 2000),
       normalPrice: b.normalPrice,
       country: String(b.country || 'us'),
     });

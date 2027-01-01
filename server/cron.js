@@ -109,6 +109,7 @@ async function runScheduledCheck(source = 'cron') {
     // Monthly results emails (results.js) that are due.
     await require('./results').sendResultsEmailsIfDue().catch((err) => console.error('Results emails failed:', err.message));
     await require('./outreach').runOutreachJobs();
+    await db.deleteOldChats().catch((err) => console.error('Deleting old chats failed:', err.message));
     return { scanned: results.length };
   } finally {
     checkInProgress = false;

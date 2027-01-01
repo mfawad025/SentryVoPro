@@ -502,7 +502,48 @@ async function sendBrandCheckEmails(check) {
   });
 }
 
+// ---------------- Website chat (chat.js) ----------------
+// Tells the owner a visitor needs an answer.
+async function sendChatAlertEmail(chat, messages) {
+  const mailer = getMailer();
+  if (!mailer) throw new Error('SMTP is not configured');
+  const who = { visitor: 'Visitor', assistant: 'AI assistant', owner: 'You' };
+  const text = (s) => esc(s).replace(/\n/g, '<br>');
+  const siteUrl = process.env.SENTRYVO_SITE_URL || 'https://www.sentryvo.com';
+  await mailer.sendMail({
+    from: process.env.REPORT_FROM_EMAIL,
+    to: process.env.ADMIN_DIGEST_EMAIL || process.env.SMTP_USER,
+    subject: `Website chat needs your reply (#${chat.id})`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#0B1B33;max-width:600px;">
+      <p><strong>${text(chat.summary || 'A visitor wrote again after your reply.')}</strong></p>
+      <p>Email: ${chat.email ? esc(chat.email) : 'not given, so they will only see your reply if they come back to the chat'}</p>
+      ${chat.suggested_reply ? `<p style="background:#F2F5FA;padding:12px;border-radius:8px;"><strong>Suggested reply</strong><br>${text(chat.suggested_reply)}</p>` : ''}
+      <p><a href="${esc(siteUrl)}/admin-chats.html">Open the chats page to edit and send a reply</a></p>
+      ${messages.slice(-10).map((m) => `<p><strong>${who[m.role] || 'Visitor'}:</strong> ${text(m.body)}</p>`).join('')}
+    </div>`,
+  });
+}
+
+// The owner's reply, sent to the address the visitor typed in the chat.
+async function sendChatReplyEmail(chat, reply) {
+  const mailer = getMailer();
+  if (!mailer) throw new Error('SMTP is not configured');
+  await mailer.sendMail({
+    from: process.env.REPORT_FROM_EMAIL,
+    to: chat.email,
+    replyTo: process.env.DMCA_AGENT_EMAIL || 'support@sentryvo.com',
+    subject: 'Reply to your SentryVo chat',
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0B1B33;max-width:560px;">
+      <p>${esc(reply).replace(/\n/g, '<br>')}</p>
+      <p>SentryVo<br><a href="https://www.sentryvo.com">www.sentryvo.com</a></p>
+      <p style="font-size:12px;color:#5F6E84;">You're getting this because this address was given in the chat on our website. If that wasn't you, you can ignore it.</p>
+    </div>`,
+  });
+}
+
 module.exports = {
+  sendChatAlertEmail,
+  sendChatReplyEmail,
   sendBrandCheckEmails,
   sendDailyReportEmail,
   buildReportHtml,

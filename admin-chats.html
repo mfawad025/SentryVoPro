@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chats — SentryVo Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="icon" type="image/png" href="assets/logo-icon.png?v=2">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css?v=14">
+</head>
+<body class="cg cg-admin cg-form-page">
+<div class="cg-adminbar"><div class="wrap"><a href="/" class="logo"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><g class="sweep"><path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" style="fill:#7FA3FF"/></g><circle cx="46" cy="42" r="3.2" fill="currentColor"/><circle cx="32" cy="32" r="5" style="fill:#7FA3FF"/></svg><span>SentryVo</span></a><span class="cg-admin-tag">Admin</span><nav><a href="admin-add-client.html">Add client</a><a href="admin-edit-aliases.html">Edit names</a><a href="admin-fingerprints.html">Photos</a><a href="admin-google-delist.html">Google delisting</a><a href="admin-site-emails.html">Site emails</a><a href="admin-end-service.html">End service</a><a href="admin-brand-checks.html">Brand checks</a><a href="admin-marketplace-check.html">Marketplace check</a><a href="admin-chats.html" class="on" aria-current="page">Chats</a><a href="admin-prospects.html">Prospects</a></nav></div></div>
+
+<section style="padding:48px 0;">
+  <div class="wrap" style="max-width:900px;">
+    <div style="background:var(--paper-2); border:1px solid var(--line); box-shadow:0 30px 60px -40px var(--shadow); border-radius:16px; padding:clamp(18px,4vw,32px);">
+      <span class="eyebrow">Admin Only — Not Linked From Site Navigation</span>
+      <h2 style="margin:8px 0 6px;">Website chats</h2>
+      <p style="font-size:.95rem; color:var(--text-low); margin-bottom:20px;">
+        The AI answers general questions. Refunds, accounts and complaints wait here for you, with a suggested reply.
+        Check it, change it if needed, then send it. Nothing is refunded or changed by the chat itself.
+      </p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
+        <div class="field" style="flex:1; min-width:220px; margin:0;">
+          <label for="admin-key">Admin key</label>
+          <input type="password" id="admin-key" autocomplete="off">
+        </div>
+        <button type="button" class="btn btn-primary" id="load-btn">Load</button>
+      </div>
+      <p class="confirm-note" id="status" role="status" style="min-height:1.2em; font-size:.95rem; margin:0 0 16px;"></p>
+      <div id="chats"></div>
+    </div>
+  </div>
+</section>
+<script src="script.js"></script>
+<script>
+  let chats = [];
+  const statusEl = document.getElementById('status');
+  const keyEl = document.getElementById('admin-key');
+  const listEl = document.getElementById('chats');
+  const LABELS = { open: 'Answered by AI', needs_reply: 'Needs your reply', answered: 'You replied', closed: 'Closed' };
+  const WHO = { visitor: 'Visitor', assistant: 'AI', owner: 'You' };
+  function say(text, ok) { statusEl.textContent = text; statusEl.style.color = ok ? 'var(--sage)' : 'var(--rust)'; }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  const when = (d) => (d ? new Date(d).toLocaleString() : '');
+  async function api(path, body) {
+    const res = await fetch(SENTRYVO_BACKEND_URL + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'x-admin-key': keyEl.value.trim(), ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+  function card(c) {
+    const waiting = c.status === 'needs_reply';
+    return `<details data-id="${c.id}" ${waiting ? 'open' : ''} style="border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px;">
+      <summary style="cursor:pointer; line-height:1.6;"><strong>${waiting ? '<span style="background:#FDF1DF;color:#8A4F04;padding:3px 10px;border-radius:999px;">Needs your reply</span>' : esc(LABELS[c.status] || c.status)}</strong>
+        ${esc(c.summary || (c.messages.find((m) => m.role === 'visitor') || {}).text || '')}<br>
+        <span style="color:var(--text-low);">#${c.id}, ${esc(when(c.updated_at))}${c.name ? ', ' + esc(c.name) : ''}${c.email ? ', ' + esc(c.email) : ', no email given'}</span></summary>
+      <div style="margin:14px 0; display:flex; flex-direction:column; gap:8px;">${c.messages.map((m) => `<div style="background:${m.role === 'visitor' ? '#E8EEFF' : '#F2F5FA'}; border-radius:10px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere;"><strong>${WHO[m.role] || ''}</strong> ${esc(m.text)}</div>`).join('')}</div>
+      <div class="field" style="margin:0 0 12px;"><label for="reply-${c.id}">${waiting && c.suggested_reply ? 'Suggested reply' : 'Your reply'}</label>
+        <textarea id="reply-${c.id}" rows="5">${esc(waiting ? c.suggested_reply : '')}</textarea></div>
+      <p style="margin:0 0 12px; color:var(--text-low);">${c.email ? 'Sent by email and shown in the chat.' : 'No email was given, so they only see this if they open the chat again.'}</p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn btn-primary" data-do="reply">Send reply</button>
+        ${c.status === 'closed' ? '' : '<button type="button" class="btn" data-do="close">Close without replying</button>'}
+        <button type="button" class="btn" data-do="delete">Delete chat</button>
+      </div>
+    </details>`;
+  }
+  async function load(note) {
+    try {
+      const d = await api('/api/admin/chats');
+      chats = d.chats;
+      listEl.innerHTML = chats.map(card).join('') || '<p>No chats yet.</p>';
+      say(`${note ? note + ' ' : ''}${d.enabled ? 'The chat is on.' : 'The chat is off.'} ${d.waiting} waiting for you, ${d.chatsThisWeek} chats in the last 7 days, ${d.answersToday} of ${d.cap} AI answers used today.`, true);
+    } catch (err) { say(err.message, false); }
+  }
+  document.getElementById('load-btn').addEventListener('click', () => load());
+  listEl.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button[data-do]');
+    if (!btn) return;
+    const id = btn.closest('[data-id]').dataset.id;
+    const action = btn.dataset.do;
+    if (action === 'delete' && !confirm('Delete this chat for good?')) return;
+    btn.disabled = true;
+    say(action === 'reply' ? 'Sending…' : 'Saving…', true);
+    try {
+      const out = await api(`/api/admin/chats/${id}/${action}`, { text: document.getElementById('reply-' + id).value });
+      const note = action !== 'reply' ? (action === 'close' ? 'Closed.' : 'Deleted.')
+        : out.emailed ? 'Reply sent by email.' : out.hasEmail ? 'The reply is in the chat, but the email could not be sent. Please email them yourself.' : 'The reply is in the chat.';
+      await load(note);
+    } catch (err) { say(err.message, false); btn.disabled = false; }
+  });
+</script>
+</body>
+</html>

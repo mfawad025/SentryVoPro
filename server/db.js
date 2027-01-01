@@ -345,6 +345,34 @@ async function initSchema() {
     ALTER TABLE brand_checks ADD COLUMN IF NOT EXISTS request_type TEXT NOT NULL DEFAULT 'scan';
     ALTER TABLE brand_checks ADD COLUMN IF NOT EXISTS contact_time TEXT;
 
+    -- Website chat (chat.js). status: open (the AI is answering),
+    -- needs_reply (waiting for the owner), answered (owner replied), closed.
+    -- The visitor's browser holds the token; only its hash is stored.
+    CREATE TABLE IF NOT EXISTS chats (
+      id SERIAL PRIMARY KEY,
+      token_hash TEXT NOT NULL UNIQUE,
+      name TEXT,
+      email TEXT,
+      status TEXT NOT NULL DEFAULT 'open',
+      summary TEXT,
+      suggested_reply TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id SERIAL PRIMARY KEY,
+      chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+      role TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS chat_messages_chat ON chat_messages (chat_id, id);
+    -- AI answers used per day, for the daily cap.
+    CREATE TABLE IF NOT EXISTS chat_usage (
+      day DATE PRIMARY KEY,
+      replies INTEGER NOT NULL DEFAULT 0
+    );
+
     -- Small key/value store for scheduler state that must survive restarts
     -- (e.g. the day the admin's daily email was last sent).
     CREATE TABLE IF NOT EXISTS app_state (
@@ -1429,7 +1457,65 @@ async function setBrandCheckStatus(id, status) {
   return rows[0] || null;
 }
 
+// ---------------- Website chat (chat.js) ----------------
+const one = async (sql, params) => (await pool.query(sql, params)).rows[0] || null;
+
+const createChat = (tokenHash) => one(`INSERT INTO chats (token_hash) VALUES ($1) RETURNING *`, [tokenHash]);
+const getChat = (id) => one(`SELECT * FROM chats WHERE id = $1`, [id]);
+const getChatByTokenHash = (tokenHash) => one(`SELECT * FROM chats WHERE token_hash = $1`, [tokenHash]);
+const setChatEmail = (id, email) => pool.query(`UPDATE chats SET email = $2 WHERE id = $1`, [id, email]);
+const setChatStatus = (id, status) => pool.query(`UPDATE chats SET status = $2, updated_at = NOW() WHERE id = $1`, [id, status]);
+const deleteChat = (id) => pool.query(`DELETE FROM chats WHERE id = $1`, [id]);
+
+async function addChatMessage(chatId, role, body) {
+  await pool.query(`UPDATE chats SET updated_at = NOW() WHERE id = $1`, [chatId]);
+  return one(`INSERT INTO chat_messages (chat_id, role, body) VALUES ($1,$2,$3) RETURNING *`, [chatId, role, body]);
+}
+
+async function listChatMessages(chatId) {
+  return (await pool.query(`SELECT id, role, body, created_at FROM chat_messages WHERE chat_id = $1 ORDER BY id`, [chatId])).rows;
+}
+
+// Details left out keep what was saved before.
+const setChatNeedsReply = (id, { summary = null, suggestedReply = null, name = null }) => one(
+  `UPDATE chats SET status = 'needs_reply', updated_at = NOW(), summary = COALESCE($2, summary),
+     suggested_reply = COALESCE($3, suggested_reply), name = COALESCE($4, name) WHERE id = $1 RETURNING *`,
+  [id, summary, suggestedReply, name]
+);
+
+// Counts one AI answer for today; false when the cap is already reached.
+// One statement, so two visitors at once can't both take the last one.
+async function reserveChatReply(cap) {
+  if (cap < 1) return false;
+  return Boolean(await one(
+    `INSERT INTO chat_usage (day, replies) VALUES (CURRENT_DATE, 1)
+     ON CONFLICT (day) DO UPDATE SET replies = chat_usage.replies + 1 WHERE chat_usage.replies < $1 RETURNING replies`,
+    [cap]
+  ));
+}
+
+// The latest chats with their messages, the ones waiting for the owner first.
+async function listChats(limit = 100) {
+  return (await pool.query(
+    `SELECT c.id, c.name, c.email, c.status, c.summary, c.suggested_reply, c.created_at, c.updated_at,
+       (SELECT COALESCE(json_agg(json_build_object('role', m.role, 'text', m.body, 'at', m.created_at) ORDER BY m.id), '[]')
+          FROM chat_messages m WHERE m.chat_id = c.id) AS messages
+     FROM chats c ORDER BY (c.status = 'needs_reply') DESC, c.updated_at DESC LIMIT $1`, [limit]
+  )).rows;
+}
+
+const chatStats = () => one(
+  `SELECT COALESCE((SELECT replies FROM chat_usage WHERE day = CURRENT_DATE), 0)::int AS "answersToday",
+     (SELECT COUNT(*) FROM chats WHERE created_at > NOW() - INTERVAL '7 days')::int AS "chatsThisWeek",
+     (SELECT COUNT(*) FROM chats WHERE status = 'needs_reply')::int AS waiting`, []
+);
+
+// Privacy policy: chats are deleted 90 days after the last message.
+const deleteOldChats = () => pool.query(`DELETE FROM chats WHERE updated_at < NOW() - INTERVAL '90 days'`);
+
 module.exports = {
+  createChat, getChat, getChatByTokenHash, setChatEmail, setChatStatus, deleteChat, addChatMessage, listChatMessages,
+  setChatNeedsReply, reserveChatReply, listChats, chatStats, deleteOldChats,
   addBrandCheck,
   countBrandChecksToday,
   listBrandChecks,

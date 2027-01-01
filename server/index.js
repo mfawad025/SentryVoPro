@@ -400,6 +400,9 @@ app.post('/api/brand-check', brandCheckLimiter, async (req, res) => {
   }
 });
 
+// ---------------- Website chat (chat.js) ----------------
+require('./chat').register(app, { checkAdminKey });
+
 // ---------------- Marketplace check (admin only) ----------------
 // Searches Google and Google Shopping for a brand's listings on
 // marketplaces and other shops and marks warning signs (marketplace.js).

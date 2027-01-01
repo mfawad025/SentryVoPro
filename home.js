@@ -2,6 +2,16 @@
 // Header shadow on scroll, the scrolling list of sites, the example
 // report's counters and the scroll reveals. The real free scan stays in
 // script.js.
+
+// Website chat (chat.js). It shows itself only when the server says the
+// chat is on. Not on pages where people pay or set a password.
+if (!/(checkout|success|failure|reset-password|forgot-password)/.test(location.pathname)) {
+  const s = document.createElement('script');
+  s.src = '/chat.js?v=1';
+  s.defer = true;
+  document.head.appendChild(s);
+}
+
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasIO = 'IntersectionObserver' in window;

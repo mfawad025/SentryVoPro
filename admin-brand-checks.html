@@ -26,7 +26,7 @@
       <p style="font-size:.88rem; color:var(--text-low); margin-bottom:20px;">
         Requests from the free scan and demo page (free-brand-check.html). Each one is also emailed to you; reply to that email to answer them.
         <b>Free scan report:</b> run the Marketplace check and your own research, email a short report within 1 to 2 business days, then mark it as sent.
-        <b>Demo:</b> reply within 1 business day to arrange a call or send a walkthrough by email.
+        <b>Video demo:</b> record a short screen video (Loom or OBS) showing their findings and how SentryVo works, and email the link within 1 to 2 business days.
       </p>
       <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
         <div class="field" style="flex:1; min-width:220px; margin:0;">
@@ -59,7 +59,7 @@
   let checks = [];
   const statusEl = document.getElementById('status');
   const keyEl = document.getElementById('admin-key');
-  const LABELS = { new: 'New', in_progress: 'In progress', sent: 'Report sent / demo done', closed: 'Closed' };
+  const LABELS = { new: 'New', in_progress: 'In progress', sent: 'Report / video sent', closed: 'Closed' };
   function say(text, ok) { statusEl.textContent = text; statusEl.style.color = ok ? 'var(--sage)' : 'var(--rust)'; }
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const day = (d) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -72,8 +72,8 @@
   function render() {
     document.getElementById('rows').innerHTML = checks.map((c) => `<tr style="border-bottom:1px solid var(--line); vertical-align:top;">
       <td style="padding:8px; white-space:nowrap;">${esc(day(c.created_at))}</td>
-      <td style="padding:8px; white-space:nowrap;">${c.request_type === 'demo' ? '<span style="background:#FDF1DF;color:#A86308;padding:3px 8px;border-radius:999px;font-weight:600;">Demo</span>' : '<span style="background:#E8EEFF;color:#1D4ED8;padding:3px 8px;border-radius:999px;font-weight:600;">Scan report</span>'}</td>
-      <td style="padding:8px; word-break:break-word;"><strong>${esc(c.brand)}</strong><br>${esc(c.name)}<br><a href="mailto:${esc(c.email)}?subject=${encodeURIComponent((c.request_type === 'demo' ? 'Your SentryVo demo: ' : 'Your free scan report: ') + c.brand)}">${esc(c.email)}</a>${c.website ? '<br>' + link(c.website) : ''}</td>
+      <td style="padding:8px; white-space:nowrap;">${c.request_type === 'demo' ? '<span style="background:#FDF1DF;color:#A86308;padding:3px 8px;border-radius:999px;font-weight:600;">Video demo</span>' : '<span style="background:#E8EEFF;color:#1D4ED8;padding:3px 8px;border-radius:999px;font-weight:600;">Scan report</span>'}</td>
+      <td style="padding:8px; word-break:break-word;"><strong>${esc(c.brand)}</strong><br>${esc(c.name)}<br><a href="mailto:${esc(c.email)}?subject=${encodeURIComponent((c.request_type === 'demo' ? 'Your SentryVo video demo: ' : 'Your free scan report: ') + c.brand)}">${esc(c.email)}</a>${c.website ? '<br>' + link(c.website) : ''}</td>
       <td style="padding:8px;">${esc(c.channels || '—')}</td>
       <td style="padding:8px; word-break:break-word; max-width:320px;">${c.contact_time ? '<b>Best time:</b> ' + esc(c.contact_time) + '<br>' : ''}${c.products ? '<b>Products:</b> ' + esc(c.products) + '<br>' : ''}${c.trademark ? '<b>Trademark:</b> ' + esc(c.trademark) + '<br>' : ''}${c.notes ? '<b>Notes:</b> ' + esc(c.notes).replace(/\n/g, '<br>') : ''}</td>
       <td style="padding:8px; white-space:nowrap;"><select data-id="${c.id}">${Object.keys(LABELS).map((k) => `<option value="${k}"${k === c.status ? ' selected' : ''}>${LABELS[k]}</option>`).join('')}</select></td>

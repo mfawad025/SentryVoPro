@@ -475,7 +475,7 @@ async function sendBrandCheckEmails(check) {
   if (!mailer) throw new Error('SMTP is not configured');
   const adminEmail = process.env.ADMIN_DIGEST_EMAIL || process.env.SMTP_USER;
   const demo = check.request_type === 'demo';
-  const kind = demo ? 'Demo request' : 'Free scan report request';
+  const kind = demo ? 'Video demo request' : 'Free scan report request';
   const row = (k, v) => (v ? `<tr><td style="padding:4px 12px 4px 0;color:#5F6E84;vertical-align:top;">${esc(k)}</td><td style="padding:4px 0;">${esc(v).replace(/\n/g, '<br>')}</td></tr>` : '');
   await mailer.sendMail({
     from: process.env.REPORT_FROM_EMAIL,
@@ -484,17 +484,17 @@ async function sendBrandCheckEmails(check) {
     subject: `${kind}: ${check.brand}`,
     html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0B1B33;">
       <p><strong>New ${kind.toLowerCase()}</strong> (#${check.id}). Reply to this email to answer them directly. It's also listed on admin-brand-checks.html.</p>
-      <table style="border-collapse:collapse;">${row('Type', demo ? 'Demo' : 'Free scan report')}${row('Name', check.name)}${row('Email', check.email)}${row('Brand', check.brand)}${row('Website or store', check.website)}${row('Products', check.products)}${row('Where to check', check.channels)}${row('Best time for a call', check.contact_time)}${row('Trademark', check.trademark)}${row('Notes', check.notes)}</table>
+      <table style="border-collapse:collapse;">${row('Type', demo ? 'Video demo by email' : 'Free scan report')}${row('Name', check.name)}${row('Email', check.email)}${row('Brand', check.brand)}${row('Website or store', check.website)}${row('Products', check.products)}${row('Where to check', check.channels)}${row('Best time for a call', check.contact_time)}${row('Trademark', check.trademark)}${row('Notes', check.notes)}</table>
     </div>`,
   });
   await mailer.sendMail({
     from: process.env.REPORT_FROM_EMAIL,
     to: check.email,
-    subject: demo ? `We received your demo request for ${check.brand}` : `We received your free scan report request for ${check.brand}`,
+    subject: demo ? `We received your video demo request for ${check.brand}` : `We received your free scan report request for ${check.brand}`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0B1B33;max-width:560px;">
       <p>Hi ${esc(check.name)},</p>
       ${demo
-        ? `<p>Thanks for asking for a demo of SentryVo for <strong>${esc(check.brand)}</strong>. We'll email you within 1 business day to arrange a time, or to send a walkthrough by email if you prefer.</p>`
+        ? `<p>Thanks for asking for a video demo of SentryVo for <strong>${esc(check.brand)}</strong>. We'll check your brand and email you a short personal video showing what we found and how SentryVo works, within 1 to 2 business days.</p>`
         : `<p>Thanks for asking for a free scan report for <strong>${esc(check.brand)}</strong>. Our team will check marketplaces, social media and Google for copies, counterfeit listings and fake accounts using your brand, and email you a short report within 1 to 2 business days.</p>`}
       <p>There's nothing to pay and no account to create. If you have links you've already found, just reply to this email with them.</p>
       <p>The SentryVo team<br><a href="https://www.sentryvo.com">www.sentryvo.com</a></p>

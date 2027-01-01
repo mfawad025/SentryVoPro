@@ -162,9 +162,11 @@ async function findContactById(id) {
   return db.updateProspect(id, fields);
 }
 
+// The instant free scan was replaced by free scan reports prepared by
+// hand, so outreach links go to the request page with the name filled in.
 function scanLink(p) {
   const alias = parseAliases(p.handle, p.aliases)[0] || p.handle;
-  return `${CFG.site()}/?scan=${encodeURIComponent(alias)}&ref=prospect-${p.id}#free-scan-input`;
+  return `${CFG.site()}/free-brand-check.html?brand=${encodeURIComponent(alias)}&ref=prospect-${p.id}`;
 }
 
 function topSites(results, n = 3) {
@@ -186,7 +188,7 @@ I'm ${sender} from SentryVo. We help creators find and remove copies of their co
 
 While checking public search results, we noticed ${p.match_count} pages that appear to use your name, on sites such as ${siteText}. I haven't included the links here, for your privacy.
 
-If you'd like to see them yourself, you can run a free scan in a few seconds, no account needed:
+If you'd like to see them, you can ask for a free scan report. Our team checks by hand and emails you the links, no account needed:
 ${scanLink(p)}
 
 If they turn out to be yours, we can send the takedown notices for you and keep watching for new copies.
@@ -205,7 +207,7 @@ function followupDraft(p) {
     subject: `Re: ${p.draft_subject || `Quick heads-up about your content, ${p.handle}`}`,
     body: `Hi ${p.handle},
 
-Just a short follow-up on my last email. The free scan is still here if you'd like to check what's out there under your name:
+Just a short follow-up on my last email. If you'd like to know what's out there under your name, you can still ask for a free scan report:
 ${scanLink(p)}
 
 If you'd like help removing anything, just reply and I'll take care of it.

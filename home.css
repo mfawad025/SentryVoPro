@@ -497,3 +497,11 @@ body.cg-admin{ background:#F6F8FB; }
 .cg-scan-site:focus{outline:2px solid var(--rust);border-color:var(--rust)}
 .cg-scan-site.hidden{display:none}
 @media (max-width:420px){.cg-scan-mode span{font-size:.78rem;padding:8px 6px}}
+
+/* Free scan report / demo box (replaces the instant free scan, 2027-01) */
+.cg-request-box .cg-scan-top strong{font-weight:600;font-size:1.05rem;color:var(--ink)}
+.cg-req-text{margin:0 0 14px;font-size:.92rem;line-height:1.55;color:#4A5A72}
+.cg-req-btns{display:flex;gap:10px;flex-wrap:wrap}
+.cg-req-btns .btn{flex:1 1 auto;justify-content:center;text-align:center}
+.cg-req-demo{background:#fff !important;color:#1D4ED8 !important;border:1px solid #1D4ED8 !important}
+@media (max-width:560px){.cg-req-btns .btn{width:100%}}

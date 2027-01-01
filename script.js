@@ -201,7 +201,18 @@ function initFreeScan() {
   const input = document.getElementById('free-scan-input');
   const note = document.getElementById('free-scan-note');
   const resultsBox = document.getElementById('free-scan-results');
-  if (!btn || !input || !resultsBox) return;
+  if (!btn || !input || !resultsBox) {
+    // The instant free scan was replaced by free scan reports. Links in
+    // older outreach emails (/?scan=NAME) now open the request form with
+    // the name filled in.
+    const qs = new URLSearchParams(window.location.search);
+    const name = qs.get('scan');
+    if (name && document.querySelector('.cg-request-box')) {
+      const ref = qs.get('ref');
+      location.replace('free-brand-check.html?brand=' + encodeURIComponent(name.slice(0, 60)) + (ref && /^prospect-\d{1,9}$/.test(ref) ? '&ref=' + ref : ''));
+    }
+    return;
+  }
   const siteInput = document.getElementById('free-scan-site');
   const modeInputs = document.querySelectorAll('input[name="scan-mode"]');
   const mode = () => (document.querySelector('input[name="scan-mode"]:checked') || {}).value || 'digital';

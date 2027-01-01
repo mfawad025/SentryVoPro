@@ -341,6 +341,9 @@ async function initSchema() {
       consent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    -- 'scan' (free scan report, prepared by hand) or 'demo' (demo request).
+    ALTER TABLE brand_checks ADD COLUMN IF NOT EXISTS request_type TEXT NOT NULL DEFAULT 'scan';
+    ALTER TABLE brand_checks ADD COLUMN IF NOT EXISTS contact_time TEXT;
 
     -- Small key/value store for scheduler state that must survive restarts
     -- (e.g. the day the admin's daily email was last sent).
@@ -1392,17 +1395,18 @@ async function setCustomerPortalUrl(userId, url) {
 }
 
 
-/** A free brand check request. Returns null if this email already asked about this brand. */
+/** A free scan report or demo request. Returns null if this email already made the same kind of request for this brand. */
 async function addBrandCheck(c) {
+  const type = c.type === 'demo' ? 'demo' : 'scan';
   const dup = await pool.query(
-    `SELECT id FROM brand_checks WHERE lower(email) = lower($1) AND lower(brand) = lower($2) LIMIT 1`,
-    [c.email, c.brand]
+    `SELECT id FROM brand_checks WHERE lower(email) = lower($1) AND lower(brand) = lower($2) AND request_type = $3 LIMIT 1`,
+    [c.email, c.brand, type]
   );
   if (dup.rows.length) return null;
   const { rows } = await pool.query(
-    `INSERT INTO brand_checks (name, email, brand, website, products, channels, trademark, notes, visitor_hash)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-    [c.name, c.email, c.brand, c.website || null, c.products || null, c.channels || null, c.trademark || null, c.notes || null, c.visitorHash || null]
+    `INSERT INTO brand_checks (name, email, brand, website, products, channels, trademark, notes, visitor_hash, request_type, contact_time)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [c.name, c.email, c.brand, c.website || null, c.products || null, c.channels || null, c.trademark || null, c.notes || null, c.visitorHash || null, type, c.contactTime || null]
   );
   return rows[0];
 }
@@ -1416,7 +1420,7 @@ async function countBrandChecksToday(visitorHash) {
 }
 
 async function listBrandChecks(limit = 200) {
-  const { rows } = await pool.query(`SELECT id, name, email, brand, website, products, channels, trademark, notes, status, consent_at, created_at FROM brand_checks ORDER BY created_at DESC LIMIT $1`, [limit]);
+  const { rows } = await pool.query(`SELECT id, name, email, brand, website, products, channels, trademark, notes, status, request_type, contact_time, consent_at, created_at FROM brand_checks ORDER BY created_at DESC LIMIT $1`, [limit]);
   return rows;
 }
 

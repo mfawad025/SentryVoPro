@@ -216,7 +216,15 @@ function brandScanCapReached() {
   return brandScanCount >= Number(process.env.FREE_BRAND_SCAN_DAILY_CAP || 15);
 }
 
+// The instant free scan was replaced on 2027-01-01 by free scan reports
+// that the team prepares by hand (free-brand-check.html). It stays off
+// unless FREE_SCAN_ENABLED=true is set in Render, so no searches are
+// spent on it; the code is kept in case it's switched back on.
+const freeScanEnabled = () => process.env.FREE_SCAN_ENABLED === 'true';
+const FREE_SCAN_OFF = { error: 'The instant free scan has been replaced by a free scan report prepared by our team. Request one at https://www.sentryvo.com/free-brand-check.html', replaced: true };
+
 app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
+  if (!freeScanEnabled()) return res.status(410).json(FREE_SCAN_OFF);
   let claimedHash = null;
   try {
     // Quotes would break out of the exact-phrase search below, so drop them.
@@ -324,6 +332,7 @@ app.post('/api/scan/free', freeScanPerIpLimiter, async (req, res) => {
 // until the admin approves a message there. The results come from the
 // visitor's own scan on the server, never from the request.
 app.post('/api/scan/free/signup', freeScanPerIpLimiter, async (req, res) => {
+  if (!freeScanEnabled()) return res.status(410).json(FREE_SCAN_OFF);
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) {
@@ -369,11 +378,13 @@ app.post('/api/brand-check', brandCheckLimiter, async (req, res) => {
       trademark: clean(b.trademark, 120),
       notes: clean(b.notes, 2000),
       channels: (Array.isArray(b.channels) ? b.channels : []).filter((c) => BRAND_CHECK_CHANNELS.includes(c)).join(', '),
+      type: b.type === 'demo' ? 'demo' : 'scan',
+      contactTime: clean(b.contact_time, 200),
     };
     if (check.name.length < 2) return res.status(400).json({ error: 'Enter your name.' });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(check.email)) return res.status(400).json({ error: 'Enter a valid email address.' });
     if (check.brand.length < 2) return res.status(400).json({ error: 'Enter your brand name.' });
-    if (b.consent !== true) return res.status(400).json({ error: 'Tick the box so we can email you the report.' });
+    if (b.consent !== true) return res.status(400).json({ error: 'Tick the box so we can email you about your request.' });
     check.visitorHash = freeScanVisitorHash(req);
     if ((await db.countBrandChecksToday(check.visitorHash)) >= 3) {
       return res.status(429).json({ error: 'You have already sent several requests today. We will reply to those first.' });

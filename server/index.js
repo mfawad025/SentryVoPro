@@ -427,6 +427,7 @@ app.post('/api/admin/marketplace-check', async (req, res) => {
       officialAccounts: String(b.officialAccounts || '').slice(0, 2000),
       normalPrice: b.normalPrice,
       country: String(b.country || 'us'),
+      includeAds: b.includeAds !== false,
     });
     if (out.queries && out.failed === out.queries) {
       marketplaceChecksToday = Math.max(0, marketplaceChecksToday - 1);

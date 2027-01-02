@@ -10,6 +10,11 @@
  * Cost: about 12 Serper searches per check (each up to 2 credits), plus
  * one Google Lens search per product photo (at most 4).
  *
+ * Facebook and Instagram ads: when APIFY_TOKEN is set, the active ads for
+ * the brand in the Meta Ad Library are fetched through Apify (apifyAds.js)
+ * at the same time as the Google searches, and shown as extra rows
+ * ("Meta Ad Library") with their own warning signs (see adRows below).
+ *
  * Photo search: the admin can give up to 3 links to the brand's own product
  * photos or product pages. Each photo goes through Google Lens; every match
  * is downloaded and fingerprinted (fingerprint.js) and counts as the same
@@ -20,6 +25,7 @@
 const gs = require('./googleSearch');
 const fingerprint = require('./fingerprint');
 const { profileHandle } = require('./constants');
+const { searchFacebookAds } = require('./apifyAds');
 
 // Host suffix -> marketplace name. Matching is on the end of the host, so
 // "ebay.co.uk" and "www.amazon.de" both count.
@@ -204,6 +210,84 @@ async function searchCopiedPhotos(links, skipHosts) {
   return out;
 }
 
+const BIG_DISCOUNT = /\b([5-9]\d)\s?%\s?off\b|\b(up to|save)\s([5-9]\d)\s?%/i;
+
+/**
+ * Facebook/Instagram ads → result rows. An ad is "official" only if it runs
+ * from one of the brand's listed accounts, or from a page named exactly
+ * like the brand that sends people to an official site. Everything else is
+ * a reason to look, never proof: retailers and affiliates advertise brands
+ * they sell, too.
+ */
+function adRows(ads, { brand, official, officialAccounts, authorised, normalPrice }) {
+  const token = brandToken(brand);
+  return ads.filter((ad) => mentionsBrand(brand, ad.pageName, ad.title, ad.text, ad.linkUrl, ad.pageUrl)).map((ad) => {
+    const flags = [];
+    let score = 0;
+    const handle = ad.pageUrl ? normHandle(ad.pageUrl) : '';
+    const linkHost = hostOf(ad.linkUrl);
+    const linkOfficial = !!linkHost && official.some((d) => hostMatches(linkHost, d));
+    const pageToken = brandToken(ad.pageName);
+    const isOfficialPage = (handle && officialAccounts.includes(handle)) || (!!pageToken && pageToken === token && (linkOfficial || !linkHost));
+    const isAuthorised = !isOfficialPage && !!ad.pageName && authorised.some((a) => ad.pageName.toLowerCase().includes(a));
+    const all = `${ad.title} ${ad.text}`;
+    const priceText = (all.match(/(?:US\$|\$|£|€)\s?\d[\d,]*(?:\.\d{1,2})?/) || [''])[0];
+    const price = parsePrice(priceText);
+    const market = linkHost ? marketplaceOf(linkHost) : null;
+    if (!isOfficialPage && !isAuthorised) {
+      if (pageToken.includes(token) && token.length >= 3) {
+        flags.push(`Advertiser "${ad.pageName}" uses the brand name and is not listed as official`);
+        score += 2;
+      } else {
+        flags.push(`Advertiser "${ad.pageName || 'unknown'}" is not the brand's official page`);
+        score += 1;
+      }
+      if (linkHost && !linkOfficial) {
+        if (!market && token.length >= 3 && linkHost.replace(/[^a-z0-9]/g, '').includes(token)) {
+          flags.push(`Ad sends people to ${linkHost}, which uses the brand name but is not an official site`);
+          score += 3;
+        } else if (market && HIGH_RISK_MARKETS.includes(market)) {
+          flags.push(`Ad sends people to a ${market} listing`);
+          score += 2;
+        } else if (!market) {
+          flags.push(`Ad sends people to ${linkHost}, which is not an official site`);
+          score += 1;
+        }
+      } else if (linkOfficial) {
+        flags.push('Ad links to the official site (may be a reseller or affiliate)');
+      }
+      if (normalPrice && price && price < normalPrice * 0.6) {
+        flags.push(`Ad shows ${priceText}, under 60% of the normal ${normalPrice} (check pack size)`);
+        score += 3;
+      }
+      if (RISKY_WORDS.test(all)) {
+        flags.push(`Ad text says "${(all.match(RISKY_WORDS) || [''])[0]}"`);
+        score += 2;
+      } else if (BIG_DISCOUNT.test(all)) {
+        flags.push(`Ad offers a big discount ("${(all.match(BIG_DISCOUNT) || [''])[0]}")`);
+        score += 1;
+      }
+    }
+    const shown = ad.title || ad.text.slice(0, 110) + (ad.text.length > 110 ? '…' : '');
+    return {
+      url: ad.adUrl || ad.linkUrl,
+      title: `Ad by ${ad.pageName || 'unknown advertiser'}${shown ? ': ' + shown : ''}`,
+      site: ad.platforms.length ? `${ad.platforms.join(', ')} ads` : 'Facebook/Instagram ads',
+      kind: 'ad',
+      handle: handle || '',
+      seller: ad.pageName,
+      price: priceText,
+      source: 'Meta Ad Library',
+      landing: ad.linkUrl,
+      advertiserUrl: ad.pageUrl,
+      startDate: ad.startDate,
+      status: isOfficialPage ? 'official' : isAuthorised ? 'authorised' : score >= 3 ? 'review_first' : score > 0 ? 'check' : 'no_signs',
+      flags,
+      score,
+    };
+  });
+}
+
 /**
  * input: { brand, product, officialSites (text), authorisedSellers (text),
  *          normalPrice (number, same currency as the country), country }
@@ -223,10 +307,13 @@ async function runMarketplaceCheck(input) {
   const guard = (promise, q) => promise.catch((err) => { failed++; console.warn(`Marketplace check query failed ("${q}"):`, err.message); return []; });
   // The brand's own photo pages count as official for the photo search.
   const photoHosts = [...official, ...photoLinks.map(hostOf).filter(Boolean)];
-  const [webAnswers, shopAnswers, photoSearch] = await Promise.all([
+  const wantAds = input.includeAds !== false && !input.quick;
+  const [webAnswers, shopAnswers, photoSearch, adSearch] = await Promise.all([
     Promise.all(web.map((q) => guard(gs.searchGoogleWeb(q, { gl }), q))),
     Promise.all(shopping.map((q) => guard(gs.searchGoogleShopping(q, { gl }), q))),
     photoLinks.length ? searchCopiedPhotos(photoLinks, photoHosts) : Promise.resolve({ matches: [], queries: 0, failed: 0, photos: 0 }),
+    wantAds ? searchFacebookAds({ brand, country: gl }).catch((e) => ({ status: 'failed', message: `Facebook ads search failed: ${e.message}`, ads: [] }))
+      : Promise.resolve({ status: 'skipped', message: 'Facebook ads not included in this check.', ads: [] }),
   ]);
 
   const found = new Map();
@@ -330,6 +417,7 @@ async function runMarketplaceCheck(input) {
       score,
     };
   });
+  results.push(...adRows(adSearch.ads || [], { brand, official, officialAccounts, authorised, normalPrice }));
   const order = { review_first: 0, check: 1, no_signs: 2, authorised: 3, official: 4 };
   results.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.site.localeCompare(b.site));
   return {
@@ -338,7 +426,8 @@ async function runMarketplaceCheck(input) {
     failed: failed + photoSearch.failed,
     photos: photoSearch.photos,
     photoMatches: photoSearch.matches.filter((m) => m.verified).length,
+    ads: { status: adSearch.status, message: adSearch.message, count: (adSearch.ads || []).length, costUsd: adSearch.costUsd || 0 },
   };
 }
 
-module.exports = { buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };
+module.exports = { adRows, buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };

@@ -26,7 +26,7 @@
       <p style="font-size:.88rem; color:var(--text-low); margin-bottom:20px;">
         Finds a brand's listings on Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Shopee, TikTok and other shops, plus Instagram, Facebook, TikTok, X, YouTube and Pinterest accounts whose name uses the brand, through Google and Google Shopping, and marks warning signs.
         Use it to find real examples before contacting a brand. A warning is only a reason to look: a cheap listing can be a genuine reseller, so open each link and judge it yourself before calling anything fake.
-        Nothing is saved or reported. Each check uses about 12 Serper searches, plus one per product photo. With the options below, it also searches active Facebook and Instagram ads (Meta Ad Library, about $0.12 per check) and TikTok Shop (US, UK and Southeast Asia, about $0.07 per check) through Apify. Both need APIFY_TOKEN in Render and share one monthly limit.
+        Nothing is saved or reported. Each check uses about 12 Serper searches, plus one per product photo. With the options below, it also searches active Facebook and Instagram ads (Meta Ad Library, about $0.12 per check) TikTok Shop (US, UK and Southeast Asia, about $0.07 per check) and Temu (about $0.04 per check) through Apify. All need APIFY_TOKEN in Render and share one monthly limit.
       </p>
       <form id="mc-form">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px;">
@@ -44,6 +44,7 @@
         <div class="field" style="margin:14px 0 0;"><label for="mc-sellers">Authorised sellers (optional, one per line or comma-separated)</label><textarea id="mc-sellers" rows="2" placeholder="e.g. Biodance Official Store, Olive Young, YesStyle"></textarea></div>
         <label style="display:flex; gap:8px; align-items:center; margin-top:14px; font-size:.88rem; text-transform:none; letter-spacing:0; font-family:inherit; cursor:pointer;"><input type="checkbox" id="mc-ads" checked style="width:16px; height:16px;"> Include Facebook and Instagram ads (Meta Ad Library, through Apify)</label>
         <label style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:.88rem; text-transform:none; letter-spacing:0; font-family:inherit; cursor:pointer;"><input type="checkbox" id="mc-tiktok" checked style="width:16px; height:16px;"> Include TikTok Shop (US, UK, Singapore, Malaysia, Philippines, Thailand, Vietnam; through Apify)</label>
+        <label style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:.88rem; text-transform:none; letter-spacing:0; font-family:inherit; cursor:pointer;"><input type="checkbox" id="mc-temu" checked style="width:16px; height:16px;"> Include Temu (through Apify; Temu sometimes blocks a search)</label>
         <button type="submit" class="btn btn-primary" id="mc-btn" style="margin-top:14px;">Run marketplace check</button>
       </form>
       <p class="confirm-note" id="status" style="min-height:1.2em; font-size:.85rem; margin:14px 0;"></p>
@@ -112,10 +113,11 @@
       officialAccounts: document.getElementById('mc-accounts').value,
       includeAds: document.getElementById('mc-ads').checked,
       includeTikTok: document.getElementById('mc-tiktok').checked,
+      includeTemu: document.getElementById('mc-temu').checked,
     };
     if (!keyEl.value.trim()) return say('Enter the admin key.', false);
     if (!body.brand) return say('Enter a brand name.', false);
-    btn.disabled = true; btn.textContent = (body.includeAds || body.includeTikTok) ? 'Searching… (up to 3 minutes with Apify)' : 'Searching… (up to a minute)'; say('', true);
+    btn.disabled = true; btn.textContent = (body.includeAds || body.includeTikTok || body.includeTemu) ? 'Searching… (up to 3 minutes with Apify)' : 'Searching… (up to a minute)'; say('', true);
     try {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/admin/marketplace-check`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': keyEl.value.trim() }, body: JSON.stringify(body),
@@ -134,6 +136,11 @@
       document.getElementById('ads-box').innerHTML += '<br>' + (tt.status === 'ok'
         ? `<b>TikTok Shop:</b> ${esc(tt.message)} ${tt.count} of them name the brand and are in the table as "TikTok Shop" rows. Open ${ttLink} to see everything.`
         : `<b>TikTok Shop:</b> ${esc(tt.message || 'not included.')} Check by hand: ${ttLink}.`);
+      const tm = data.temu || {};
+      const tmLink = `<a href="https://www.temu.com/search_result.html?search_key=${q}" target="_blank" rel="noopener noreferrer" style="color:#1D4ED8; font-weight:600;">Temu search for "${esc(body.brand)}"</a>`;
+      document.getElementById('ads-box').innerHTML += '<br>' + (tm.status === 'ok'
+        ? `<b>Temu:</b> ${esc(tm.message)} ${tm.count} of them use the brand name and are in the table as "Temu" rows. Open ${tmLink} to see everything, including lookalikes without the name.`
+        : `<b>Temu:</b> ${esc(tm.message || 'not included.')} Check by hand: ${tmLink}.`);
       document.getElementById('panel').style.display = 'block';
       render();
       say(`${results.length} listing(s) found for "${body.brand}". ${data.photos ? data.photoMatches + ' page(s) use the same photo as the ' + data.photos + ' product photo(s) checked. ' : (body.photoLinks.trim() ? 'No product photos could be read from those links. ' : '')}${data.failed ? data.failed + ' of ' + data.queries + ' searches failed. ' : ''}${data.checksLeftToday} check(s) left today.`, true);

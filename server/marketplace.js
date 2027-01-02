@@ -20,6 +20,10 @@
  * are shown as "TikTok Shop" rows (see tiktokRows below). Google results for
  * the same TikTok Shop product are dropped so it isn't listed twice.
  *
+ * Temu: also through Apify (apifyTemu.js). Temu doesn't show seller names
+ * in search and most brands don't sell there, so every Temu listing that
+ * names the brand is at least "check" (see temuRows below).
+ *
  * Photo search: the admin can give up to 3 links to the brand's own product
  * photos or product pages. Each photo goes through Google Lens; every match
  * is downloaded and fingerprinted (fingerprint.js) and counts as the same
@@ -32,6 +36,7 @@ const fingerprint = require('./fingerprint');
 const { profileHandle } = require('./constants');
 const { searchFacebookAds } = require('./apifyAds');
 const { searchTikTokShop } = require('./apifyTikTokShop');
+const { searchTemu } = require('./apifyTemu');
 
 // Host suffix -> marketplace name. Matching is on the end of the host, so
 // "ebay.co.uk" and "www.amazon.de" both count.
@@ -350,6 +355,45 @@ function tiktokRows(products, { brand, authorised, normalPrice }) {
 }
 
 /**
+ * Temu products → result rows. Kept only when the title names the brand.
+ * No seller names on Temu, so nothing is marked official or authorised;
+ * a brand that does sell on Temu will see its own listings as "check".
+ */
+function temuRows(products, { brand, normalPrice }) {
+  return products.filter((p) => mentionsBrand(brand, p.title)).map((p) => {
+    const flags = ['Temu listing that uses the brand name (most brands don\'t sell on Temu; Temu doesn\'t show the seller\'s name)'];
+    let score = 1;
+    if (normalPrice && p.price && p.price < normalPrice * 0.6) {
+      flags.push(`Price ${p.priceText} is under 60% of the normal ${normalPrice} (check pack size)`);
+      score += 3;
+    } else if (p.discountPercent && p.discountPercent >= 50) {
+      flags.push(`${Math.round(p.discountPercent)}% discount`);
+      score += 1;
+    }
+    if (RISKY_WORDS.test(p.title)) {
+      flags.push(`Title says "${(p.title.match(RISKY_WORDS) || [''])[0]}"`);
+      score += 2;
+    }
+    return {
+      url: p.url,
+      title: p.title,
+      site: 'Temu',
+      kind: 'listing',
+      handle: '',
+      seller: '',
+      price: p.priceText,
+      source: 'Temu',
+      advertiserUrl: p.sellerUrl,
+      note: p.soldText || (p.soldCount ? `${Math.round(p.soldCount).toLocaleString('en-US')} sold` : ''),
+      productId: p.id,
+      status: score >= 3 ? 'review_first' : 'check',
+      flags,
+      score,
+    };
+  });
+}
+
+/**
  * input: { brand, product, officialSites (text), authorisedSellers (text),
  *          normalPrice (number, same currency as the country), country }
  * Returns { results: [...], queries, failed }.
@@ -370,7 +414,8 @@ async function runMarketplaceCheck(input) {
   const photoHosts = [...official, ...photoLinks.map(hostOf).filter(Boolean)];
   const wantAds = input.includeAds !== false && !input.quick;
   const wantTikTok = input.includeTikTok !== false && !input.quick;
-  const [webAnswers, shopAnswers, photoSearch, adSearch, tiktokSearch] = await Promise.all([
+  const wantTemu = input.includeTemu !== false && !input.quick;
+  const [webAnswers, shopAnswers, photoSearch, adSearch, tiktokSearch, temuSearch] = await Promise.all([
     Promise.all(web.map((q) => guard(gs.searchGoogleWeb(q, { gl }), q))),
     Promise.all(shopping.map((q) => guard(gs.searchGoogleShopping(q, { gl }), q))),
     photoLinks.length ? searchCopiedPhotos(photoLinks, photoHosts) : Promise.resolve({ matches: [], queries: 0, failed: 0, photos: 0 }),
@@ -378,6 +423,8 @@ async function runMarketplaceCheck(input) {
       : Promise.resolve({ status: 'skipped', message: 'Facebook ads not included in this check.', ads: [] }),
     wantTikTok ? searchTikTokShop({ brand, country: gl }).catch((e) => ({ status: 'failed', message: `TikTok Shop search failed: ${e.message}`, products: [] }))
       : Promise.resolve({ status: 'skipped', message: 'TikTok Shop not included in this check.', products: [] }),
+    wantTemu ? searchTemu({ brand, country: gl }).catch((e) => ({ status: 'failed', message: `Temu search failed: ${e.message}`, products: [] }))
+      : Promise.resolve({ status: 'skipped', message: 'Temu not included in this check.', products: [] }),
   ]);
 
   const found = new Map();
@@ -483,14 +530,18 @@ async function runMarketplaceCheck(input) {
   });
   results.push(...adRows(adSearch.ads || [], { brand, official, officialAccounts, authorised, normalPrice }));
   const tiktok = tiktokRows(tiktokSearch.products || [], { brand, authorised, normalPrice });
-  if (tiktok.length) {
-    // Google can find the same TikTok Shop product; keep the richer TikTok Shop row.
-    const ids = new Set(tiktok.map((r) => r.productId).filter((id) => id && id.length >= 10));
+  const temu = temuRows(temuSearch.products || [], { brand, normalPrice });
+  // Google can find the same TikTok Shop or Temu product; keep the richer Apify row.
+  const dropGoogleCopies = (rows, source, hostRe) => {
+    const ids = rows.map((r) => r.productId).filter((id) => id && id.length >= 10);
+    if (!ids.length) return;
     for (let i = results.length - 1; i >= 0; i--) {
-      if (results[i].source !== 'TikTok Shop' && /tiktok\.com/i.test(results[i].url) && [...ids].some((id) => results[i].url.includes(id))) results.splice(i, 1);
+      if (results[i].source !== source && hostRe.test(results[i].url) && ids.some((id) => results[i].url.includes(id))) results.splice(i, 1);
     }
-    results.push(...tiktok);
-  }
+  };
+  dropGoogleCopies(tiktok, 'TikTok Shop', /tiktok\.com/i);
+  dropGoogleCopies(temu, 'Temu', /temu\.com/i);
+  results.push(...tiktok, ...temu);
   const order = { review_first: 0, check: 1, no_signs: 2, authorised: 3, official: 4 };
   results.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.site.localeCompare(b.site));
   return {
@@ -501,7 +552,8 @@ async function runMarketplaceCheck(input) {
     photoMatches: photoSearch.matches.filter((m) => m.verified).length,
     ads: { status: adSearch.status, message: adSearch.message, count: (adSearch.ads || []).length, costUsd: adSearch.costUsd || 0 },
     tiktok: { status: tiktokSearch.status, message: tiktokSearch.message, count: tiktok.length, costUsd: tiktokSearch.costUsd || 0 },
+    temu: { status: temuSearch.status, message: temuSearch.message, count: temu.length, costUsd: temuSearch.costUsd || 0 },
   };
 }
 
-module.exports = { adRows, tiktokRows, buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };
+module.exports = { adRows, tiktokRows, temuRows, buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };

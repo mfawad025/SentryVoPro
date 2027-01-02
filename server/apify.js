@@ -46,23 +46,24 @@ function addSpend(usd) {
 
 /**
  * Run an Apify actor and return its dataset items.
- * opts: { label, actor, input, maxItems, price, timeoutSecs }
+ * opts: { label, actor, input, maxItems, price, fixedUsd, timeoutSecs }
+ * (fixedUsd: a start fee some tools charge per run, on top of the per-result price)
  * Returns { status: 'ok'|'off'|'limit'|'failed', items, costUsd,
  *           spentThisMonth, monthlyLimit, reason }
  * `input` can be a function (maxItems) => input, so the tool can be told
  * how many results it may return after the budget is known.
  */
-async function runActor({ label, actor, input, maxItems, price, timeoutSecs = 150 }) {
+async function runActor({ label, actor, input, maxItems, price, fixedUsd = 0, timeoutSecs = 150 }) {
   const limitUsd = monthlyLimit();
   const base = { items: [], costUsd: 0, monthlyLimit: limitUsd };
   if (!token()) return { ...base, status: 'off', spentThisMonth: 0, reason: 'APIFY_TOKEN is not set in Render' };
   const spent = await getSpend();
   const left = limitUsd - spent - reserved;
-  if (left < price * 5) {
+  if (left < fixedUsd + price * 5) {
     return { ...base, status: 'limit', spentThisMonth: spent, reason: `this month's Apify limit of $${limitUsd.toFixed(2)} is reached (about $${spent.toFixed(2)} used)` };
   }
-  const n = Math.max(1, Math.min(maxItems, Math.floor(left / Math.max(price, 0.0001))));
-  const hold = n * price;
+  const n = Math.max(1, Math.min(maxItems, Math.floor((left - fixedUsd) / Math.max(price, 0.0001))));
+  const hold = fixedUsd + n * price;
   reserved += hold;
   const qs = new URLSearchParams({ timeout: String(timeoutSecs), maxItems: String(n), maxTotalChargeUsd: Math.max(0.01, hold * 1.2).toFixed(2), clean: 'true' });
   const ctrl = new AbortController();
@@ -82,7 +83,7 @@ async function runActor({ label, actor, input, maxItems, price, timeoutSecs = 15
       throw new Error(why);
     }
     const items = (Array.isArray(body) ? body : []).filter((it) => it && typeof it === 'object');
-    const costUsd = items.length * price;
+    const costUsd = fixedUsd + items.length * price;
     const spentThisMonth = costUsd ? await addSpend(costUsd) : spent;
     return { status: 'ok', items, costUsd, spentThisMonth, monthlyLimit: limitUsd };
   } catch (err) {

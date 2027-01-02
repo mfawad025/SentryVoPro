@@ -429,6 +429,7 @@ app.post('/api/admin/marketplace-check', async (req, res) => {
       country: String(b.country || 'us'),
       includeAds: b.includeAds !== false,
       includeTikTok: b.includeTikTok !== false,
+      includeTemu: b.includeTemu !== false,
     });
     if (out.queries && out.failed === out.queries) {
       marketplaceChecksToday = Math.max(0, marketplaceChecksToday - 1);

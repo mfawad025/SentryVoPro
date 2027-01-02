@@ -287,3 +287,9 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - `tiktokRows` (marketplace.js): keeps products whose title, brand or seller names the brand. Official = seller name exactly the brand; authorised = seller in the authorised list. Signs: seller name uses the brand (+2), listed under another brand but brand name in title (+2), price under 60% of normal (+3) or 50%+ discount (+1), risky words (+2). Google results for the same TikTok product ID are dropped.
 - Admin page: "Include TikTok Shop" checkbox, status line with a manual TikTok Shop search link, "N sold" note; CSV gets "Advertiser or seller page" and "Notes" columns.
 - Tested with mocked answers only; not yet run against Apify.
+
+## 2027-01-02 — Temu in the Marketplace check (Apify)
+- `server/apifyTemu.js` runs **memo23/temu-scraper** (keyword search; $0.005 start fee + $0.0015 per product, so `runActor` now takes `fixedUsd`). Many Temu stores (check country → store; GB → "uk"). Temu sometimes blocks a search (about 1 run in 8 failed in the tool's public stats); an empty result says so.
+- `temuRows`: keeps products whose title names the brand. Temu search shows no seller names, so nothing is official/authorised; every row is at least "check" (+1, most brands don't sell on Temu), plus price under 60% (+3) or 50%+ discount (+1), risky words (+2). "Advertiser or seller page" = the Temu store link. Google results for the same Temu product ID are dropped.
+- Admin page: "Include Temu" checkbox, status line with a manual Temu search link.
+- Tested with mocked answers only; not yet run against Apify.

@@ -280,3 +280,10 @@ Searched the repo for: stage name, OnlyFans, Fansly, ManyVids, Chaturbate, PornH
 - Cost control: estimated spend per calendar month in `app_state` key `apify_spend`; skipped when `APIFY_MONTHLY_LIMIT_USD` (default 4) is reached; each run also sends `maxTotalChargeUsd` = money left, so one run can't overspend. No token, limit reached or any error → the check still returns Google results and the admin page says why ads are missing (and keeps the manual Ad Library link).
 - Admin page: "Include Facebook and Instagram ads" checkbox (on by default), ads status box, "Ad links to" under each ad, CSV columns "Ad links to" and "Advertiser page".
 - Not live-tested against Apify yet (no token in the dev session); tested with mocked answers and the actor's documented sample output.
+
+## 2027-01-02 — TikTok Shop in the Marketplace check (Apify)
+- Shared runner `server/apify.js` (`runActor`): one `APIFY_TOKEN`, one `APIFY_MONTHLY_LIMIT_USD` for all Apify tools. It reserves a run's maximum cost before starting (so Facebook ads and TikTok Shop running at once can't both spend the same money), sends `maxTotalChargeUsd`, and records the estimated spend in `app_state.apify_spend` one write at a time. `apifyAds.js` now uses it.
+- `server/apifyTikTokShop.js` runs **harshmaur/tiktok-shop-scraper** (keyword search, price includes proxies; $0.0035 per product with details, $0.002 cards only via `APIFY_TIKTOK_SHOP_DETAILS=false`). Markets: US, UK, SG, MY, PH, TH, VN; other countries are skipped with a message.
+- `tiktokRows` (marketplace.js): keeps products whose title, brand or seller names the brand. Official = seller name exactly the brand; authorised = seller in the authorised list. Signs: seller name uses the brand (+2), listed under another brand but brand name in title (+2), price under 60% of normal (+3) or 50%+ discount (+1), risky words (+2). Google results for the same TikTok product ID are dropped.
+- Admin page: "Include TikTok Shop" checkbox, status line with a manual TikTok Shop search link, "N sold" note; CSV gets "Advertiser or seller page" and "Notes" columns.
+- Tested with mocked answers only; not yet run against Apify.

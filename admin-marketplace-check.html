@@ -26,7 +26,7 @@
       <p style="font-size:.88rem; color:var(--text-low); margin-bottom:20px;">
         Finds a brand's listings on Amazon, eBay, Walmart, Etsy, AliExpress, Temu, Shopee, TikTok and other shops, plus Instagram, Facebook, TikTok, X, YouTube and Pinterest accounts whose name uses the brand, through Google and Google Shopping, and marks warning signs.
         Use it to find real examples before contacting a brand. A warning is only a reason to look: a cheap listing can be a genuine reseller, so open each link and judge it yourself before calling anything fake.
-        Nothing is saved or reported. Each check uses about 12 Serper searches, plus one per product photo. With the ads option on, it also searches active Facebook and Instagram ads in the Meta Ad Library through Apify (about $0.12 per check for 20 ads; needs APIFY_TOKEN in Render).
+        Nothing is saved or reported. Each check uses about 12 Serper searches, plus one per product photo. With the options below, it also searches active Facebook and Instagram ads (Meta Ad Library, about $0.12 per check) and TikTok Shop (US, UK and Southeast Asia, about $0.07 per check) through Apify. Both need APIFY_TOKEN in Render and share one monthly limit.
       </p>
       <form id="mc-form">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px;">
@@ -43,6 +43,7 @@
           <p class="confirm-note" style="font-size:.78rem; margin-top:6px;">Searches Google Lens for each photo and checks every match against the original, to find listings using the brand's own photos, even ones that don't name the brand. Authorised resellers often use these photos too.</p></div>
         <div class="field" style="margin:14px 0 0;"><label for="mc-sellers">Authorised sellers (optional, one per line or comma-separated)</label><textarea id="mc-sellers" rows="2" placeholder="e.g. Biodance Official Store, Olive Young, YesStyle"></textarea></div>
         <label style="display:flex; gap:8px; align-items:center; margin-top:14px; font-size:.88rem; text-transform:none; letter-spacing:0; font-family:inherit; cursor:pointer;"><input type="checkbox" id="mc-ads" checked style="width:16px; height:16px;"> Include Facebook and Instagram ads (Meta Ad Library, through Apify)</label>
+        <label style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:.88rem; text-transform:none; letter-spacing:0; font-family:inherit; cursor:pointer;"><input type="checkbox" id="mc-tiktok" checked style="width:16px; height:16px;"> Include TikTok Shop (US, UK, Singapore, Malaysia, Philippines, Thailand, Vietnam; through Apify)</label>
         <button type="submit" class="btn btn-primary" id="mc-btn" style="margin-top:14px;">Run marketplace check</button>
       </form>
       <p class="confirm-note" id="status" style="min-height:1.2em; font-size:.85rem; margin:14px 0;"></p>
@@ -87,7 +88,7 @@
     const list = hide ? results.filter((r) => r.status === 'review_first' || r.status === 'check') : results;
     document.getElementById('rows').innerHTML = list.map((r) => `<tr style="border-bottom:1px solid var(--line); vertical-align:top;">
       <td style="padding:8px;">${badge(r.status)}</td>
-      <td style="padding:8px; max-width:380px; word-break:break-word;"><a href="${esc(safeLink(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.url)}</a><div style="color:var(--text-low); font-size:.75rem;">${esc(r.source)}${r.startDate ? ' · running since ' + esc(r.startDate) : ''}</div>${r.landing ? '<div style="font-size:.75rem; margin-top:2px;">Ad links to: <a href="' + esc(safeLink(r.landing)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.landing.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70)) + '</a></div>' : ''}</td>
+      <td style="padding:8px; max-width:380px; word-break:break-word;"><a href="${esc(safeLink(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.url)}</a><div style="color:var(--text-low); font-size:.75rem;">${esc(r.source)}${r.startDate ? ' · running since ' + esc(r.startDate) : ''}${r.note ? ' · ' + esc(r.note) : ''}</div>${r.landing ? '<div style="font-size:.75rem; margin-top:2px;">Ad links to: <a href="' + esc(safeLink(r.landing)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.landing.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70)) + '</a></div>' : ''}</td>
       <td style="padding:8px;">${esc(r.site)}${r.seller && r.seller !== r.site ? '<br><span style="color:var(--text-low);">' + esc(r.seller) + '</span>' : ''}</td>
       <td style="padding:8px; white-space:nowrap;">${esc(r.price || '—')}</td>
       <td style="padding:8px; max-width:320px;">${r.flags.length ? r.flags.map((f) => '• ' + esc(f)).join('<br>') : '<span style="color:var(--text-low);">—</span>'}</td>
@@ -110,10 +111,11 @@
       photoLinks: document.getElementById('mc-photos').value,
       officialAccounts: document.getElementById('mc-accounts').value,
       includeAds: document.getElementById('mc-ads').checked,
+      includeTikTok: document.getElementById('mc-tiktok').checked,
     };
     if (!keyEl.value.trim()) return say('Enter the admin key.', false);
     if (!body.brand) return say('Enter a brand name.', false);
-    btn.disabled = true; btn.textContent = body.includeAds ? 'Searching… (up to 3 minutes with ads)' : 'Searching… (up to a minute)'; say('', true);
+    btn.disabled = true; btn.textContent = (body.includeAds || body.includeTikTok) ? 'Searching… (up to 3 minutes with Apify)' : 'Searching… (up to a minute)'; say('', true);
     try {
       const res = await fetch(`${SENTRYVO_BACKEND_URL}/api/admin/marketplace-check`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': keyEl.value.trim() }, body: JSON.stringify(body),
@@ -127,6 +129,11 @@
       document.getElementById('ads-box').innerHTML = ads.status === 'ok'
         ? `<b>Facebook and Instagram ads:</b> ${esc(ads.message)} They're in the table as "Meta Ad Library" rows. Open ${lib} to see everything.`
         : `<b>Facebook and Instagram ads:</b> ${esc(ads.message || 'not included.')} Check them by hand: ${lib}. Look for advertisers that aren't the brand, very low prices, or links to unknown shops.`;
+      const tt = data.tiktok || {};
+      const ttLink = `<a href="https://www.tiktok.com/shop/s/${q}" target="_blank" rel="noopener noreferrer" style="color:#1D4ED8; font-weight:600;">TikTok Shop search for "${esc(body.brand)}"</a>`;
+      document.getElementById('ads-box').innerHTML += '<br>' + (tt.status === 'ok'
+        ? `<b>TikTok Shop:</b> ${esc(tt.message)} ${tt.count} of them name the brand and are in the table as "TikTok Shop" rows. Open ${ttLink} to see everything.`
+        : `<b>TikTok Shop:</b> ${esc(tt.message || 'not included.')} Check by hand: ${ttLink}.`);
       document.getElementById('panel').style.display = 'block';
       render();
       say(`${results.length} listing(s) found for "${body.brand}". ${data.photos ? data.photoMatches + ' page(s) use the same photo as the ' + data.photos + ' product photo(s) checked. ' : (body.photoLinks.trim() ? 'No product photos could be read from those links. ' : '')}${data.failed ? data.failed + ' of ' + data.queries + ' searches failed. ' : ''}${data.checksLeftToday} check(s) left today.`, true);
@@ -135,8 +142,8 @@
   });
   document.getElementById('mc-csv').addEventListener('click', () => {
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [['Status', 'Title', 'Link', 'Site', 'Seller', 'Price', 'Warning signs', 'Found through', 'Ad links to', 'Advertiser page'].map(q).join(',')]
-      .concat(results.map((r) => [STATUS[r.status][0], r.title, r.url, r.site, r.seller, r.price, r.flags.join('; '), r.source, r.landing || '', r.advertiserUrl || ''].map(q).join(',')));
+    const lines = [['Status', 'Title', 'Link', 'Site', 'Seller', 'Price', 'Warning signs', 'Found through', 'Ad links to', 'Advertiser or seller page', 'Notes'].map(q).join(',')]
+      .concat(results.map((r) => [STATUS[r.status][0], r.title, r.url, r.site, r.seller, r.price, r.flags.join('; '), r.source, r.landing || '', r.advertiserUrl || '', [r.startDate ? 'running since ' + r.startDate : '', r.note || ''].filter(Boolean).join('; ')].map(q).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     a.download = `marketplace-check-${lastBrand.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;

@@ -15,6 +15,11 @@
  * at the same time as the Google searches, and shown as extra rows
  * ("Meta Ad Library") with their own warning signs (see adRows below).
  *
+ * TikTok Shop: with APIFY_TOKEN set, TikTok Shop is searched for the
+ * brand through Apify (apifyTikTokShop.js) at the same time, and products
+ * are shown as "TikTok Shop" rows (see tiktokRows below). Google results for
+ * the same TikTok Shop product are dropped so it isn't listed twice.
+ *
  * Photo search: the admin can give up to 3 links to the brand's own product
  * photos or product pages. Each photo goes through Google Lens; every match
  * is downloaded and fingerprinted (fingerprint.js) and counts as the same
@@ -26,6 +31,7 @@ const gs = require('./googleSearch');
 const fingerprint = require('./fingerprint');
 const { profileHandle } = require('./constants');
 const { searchFacebookAds } = require('./apifyAds');
+const { searchTikTokShop } = require('./apifyTikTokShop');
 
 // Host suffix -> marketplace name. Matching is on the end of the host, so
 // "ebay.co.uk" and "www.amazon.de" both count.
@@ -289,6 +295,61 @@ function adRows(ads, { brand, official, officialAccounts, authorised, normalPric
 }
 
 /**
+ * TikTok Shop products → result rows. A search for the brand also returns
+ * other brands' products, so a product is kept only if its title, brand or
+ * seller names the brand. "Official" only when the seller's name is exactly
+ * the brand; a seller in the authorised list is "authorised".
+ */
+function tiktokRows(products, { brand, authorised, normalPrice }) {
+  const token = brandToken(brand);
+  return products.filter((p) => mentionsBrand(brand, p.title, p.brand, p.sellerName)).map((p) => {
+    const flags = [];
+    let score = 0;
+    const sellerToken = brandToken(p.sellerName);
+    const isOfficial = !!sellerToken && sellerToken === token;
+    const isAuthorised = !isOfficial && !!p.sellerName && authorised.some((a) => p.sellerName.toLowerCase().includes(a));
+    const listedBrand = brandToken(p.brand);
+    if (!isOfficial && !isAuthorised) {
+      if (token.length >= 3 && sellerToken.includes(token)) {
+        flags.push(`Seller "${p.sellerName}" uses the brand name and is not listed as official or authorised`);
+        score += 2;
+      }
+      if (listedBrand && token.length >= 3 && !listedBrand.includes(token) && !token.includes(listedBrand) && mentionsBrand(brand, p.title)) {
+        flags.push(`Listed under another brand ("${p.brand}") but uses the brand name in the title`);
+        score += 2;
+      }
+      if (normalPrice && p.price && p.price < normalPrice * 0.6) {
+        flags.push(`Price ${p.priceText} is under 60% of the normal ${normalPrice} (check pack size)`);
+        score += 3;
+      } else if (p.discountPercent && p.discountPercent >= 50) {
+        flags.push(`${Math.round(p.discountPercent)}% discount`);
+        score += 1;
+      }
+      if (RISKY_WORDS.test(p.title)) {
+        flags.push(`Title says "${(p.title.match(RISKY_WORDS) || [''])[0]}"`);
+        score += 2;
+      }
+    }
+    return {
+      url: p.url,
+      title: p.title,
+      site: 'TikTok Shop',
+      kind: 'listing',
+      handle: '',
+      seller: p.sellerName,
+      price: p.priceText,
+      source: 'TikTok Shop',
+      advertiserUrl: p.sellerUrl,
+      note: p.soldCount ? `${Math.round(p.soldCount).toLocaleString('en-US')} sold` : '',
+      productId: p.id,
+      status: isOfficial ? 'official' : isAuthorised ? 'authorised' : score >= 3 ? 'review_first' : score > 0 ? 'check' : 'no_signs',
+      flags,
+      score,
+    };
+  });
+}
+
+/**
  * input: { brand, product, officialSites (text), authorisedSellers (text),
  *          normalPrice (number, same currency as the country), country }
  * Returns { results: [...], queries, failed }.
@@ -308,12 +369,15 @@ async function runMarketplaceCheck(input) {
   // The brand's own photo pages count as official for the photo search.
   const photoHosts = [...official, ...photoLinks.map(hostOf).filter(Boolean)];
   const wantAds = input.includeAds !== false && !input.quick;
-  const [webAnswers, shopAnswers, photoSearch, adSearch] = await Promise.all([
+  const wantTikTok = input.includeTikTok !== false && !input.quick;
+  const [webAnswers, shopAnswers, photoSearch, adSearch, tiktokSearch] = await Promise.all([
     Promise.all(web.map((q) => guard(gs.searchGoogleWeb(q, { gl }), q))),
     Promise.all(shopping.map((q) => guard(gs.searchGoogleShopping(q, { gl }), q))),
     photoLinks.length ? searchCopiedPhotos(photoLinks, photoHosts) : Promise.resolve({ matches: [], queries: 0, failed: 0, photos: 0 }),
     wantAds ? searchFacebookAds({ brand, country: gl }).catch((e) => ({ status: 'failed', message: `Facebook ads search failed: ${e.message}`, ads: [] }))
       : Promise.resolve({ status: 'skipped', message: 'Facebook ads not included in this check.', ads: [] }),
+    wantTikTok ? searchTikTokShop({ brand, country: gl }).catch((e) => ({ status: 'failed', message: `TikTok Shop search failed: ${e.message}`, products: [] }))
+      : Promise.resolve({ status: 'skipped', message: 'TikTok Shop not included in this check.', products: [] }),
   ]);
 
   const found = new Map();
@@ -418,6 +482,15 @@ async function runMarketplaceCheck(input) {
     };
   });
   results.push(...adRows(adSearch.ads || [], { brand, official, officialAccounts, authorised, normalPrice }));
+  const tiktok = tiktokRows(tiktokSearch.products || [], { brand, authorised, normalPrice });
+  if (tiktok.length) {
+    // Google can find the same TikTok Shop product; keep the richer TikTok Shop row.
+    const ids = new Set(tiktok.map((r) => r.productId).filter((id) => id && id.length >= 10));
+    for (let i = results.length - 1; i >= 0; i--) {
+      if (results[i].source !== 'TikTok Shop' && /tiktok\.com/i.test(results[i].url) && [...ids].some((id) => results[i].url.includes(id))) results.splice(i, 1);
+    }
+    results.push(...tiktok);
+  }
   const order = { review_first: 0, check: 1, no_signs: 2, authorised: 3, official: 4 };
   results.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.site.localeCompare(b.site));
   return {
@@ -427,7 +500,8 @@ async function runMarketplaceCheck(input) {
     photos: photoSearch.photos,
     photoMatches: photoSearch.matches.filter((m) => m.verified).length,
     ads: { status: adSearch.status, message: adSearch.message, count: (adSearch.ads || []).length, costUsd: adSearch.costUsd || 0 },
+    tiktok: { status: tiktokSearch.status, message: tiktokSearch.message, count: tiktok.length, costUsd: tiktokSearch.costUsd || 0 },
   };
 }
 
-module.exports = { adRows, buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };
+module.exports = { adRows, tiktokRows, buildQuickQueries, runMarketplaceCheck, parsePrice, marketplaceOf, buildQueries, searchCopiedPhotos };
